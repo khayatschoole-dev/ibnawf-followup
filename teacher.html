@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F5F59">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="رصد المعلم">
+<title>رصد المعلم — عبدالرحمن بن عوف</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--teal:#0F766E;--teal-d:#0F5F59;--purple:#6D28D9;--purple-l:#F3E8FF;--ink:#14202B;--muted:#5B6673;--line:#E3E7EC;--bg:#F4F6F8;--red:#B42318;--red-l:#FEF3F2;--green:#067647;--amber:#B54708}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:15px}
+  button,input,select,textarea{font-family:inherit;font-size:15px;color:inherit}
+  .wrap{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+  .hero{background:var(--teal-d);color:#fff;padding:22px 18px 20px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .hero small{color:#CDEDEA;font-size:13px}
+  .hero h1{margin:2px 0;font-size:21px}
+  .bar{background:#fff;border-bottom:1px solid var(--line);padding:12px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+  .bar h1{margin:0;font-size:18px}
+  .back{width:44px;height:44px;border-radius:12px;border:0;background:var(--bg);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .body{padding:16px;display:flex;flex-direction:column;gap:14px;flex:1}
+  .card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(20,32,43,.07)}
+  .big{display:flex;align-items:center;gap:14px;border-radius:16px;padding:18px;border:0;width:100%;text-align:right;cursor:pointer;min-height:76px}
+  .big b{display:block;font-size:18px}
+  .big span{font-size:13px}
+  .big.primary{background:var(--teal);color:#fff}.big.primary span{color:#D5F2EF}
+  .big.outline{background:#fff;color:#4C1D95;border:2px solid var(--purple)}.big.outline span{color:var(--muted)}
+  label.lb{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+  .f{width:100%;min-height:48px;border-radius:12px;border:1px solid #C9D1DA;padding:0 12px;background:#fff}
+  textarea.f{padding:10px 12px;min-height:70px;resize:vertical}
+  .row{display:flex;gap:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{min-width:46px;min-height:44px;border-radius:12px;border:1px solid #C9D1DA;background:#fff;cursor:pointer;padding:0 12px}
+  .chip.on{background:var(--purple-l);border:2px solid var(--purple);color:#4C1D95;font-weight:700}
+  .stu{width:100%;min-height:50px;border-radius:12px;padding:0 14px;display:flex;justify-content:space-between;align-items:center;text-align:right;background:#fff;border:1px solid var(--line);cursor:pointer}
+  .stu.abs{background:var(--red-l);border:1.5px solid #D92D20;color:#7A1A12}
+  .stu .t{font-size:13px;color:var(--muted)}.stu.abs .t{color:var(--red);font-weight:700}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .foot{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px}
+  .btn{min-height:52px;border-radius:14px;border:0;font-weight:700;font-size:16px;cursor:pointer;padding:0 16px}
+  .btn.teal{background:var(--teal);color:#fff}.btn.purple{background:var(--purple);color:#fff}
+  .btn.ghost{background:#fff;color:var(--teal);border:1.5px solid var(--teal);font-weight:600}
+  .btn:disabled{opacity:.55}
+  .note{font-size:13px;padding:10px 12px;border-radius:10px}
+  .note.p{background:#FAF5FF;color:#5B21B6}.note.r{background:var(--red-l);color:#A01F14}.note.g{background:#ECFDF3;color:#05603A}
+  .item{background:#fff;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .item small{display:block;color:var(--muted);font-size:12px}
+  .muted{color:var(--muted)}
+  .err{background:var(--red-l);color:#A01F14;border-radius:12px;padding:10px 12px;font-size:14px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#14202B;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:50;max-width:90%}
+  .opt{width:100%;min-height:48px;padding:0 14px;display:flex;justify-content:space-between;align-items:center;background:#fff;border:0;border-bottom:1px solid #EEF1F4;text-align:right;cursor:pointer}
+  .opt.on{background:#FAF5FF;color:#4C1D95;font-weight:600}
+  .opts{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;gap:10px;color:var(--muted)}
+  .modal{position:fixed;inset:0;background:rgba(20,32,43,.45);display:flex;align-items:flex-end;justify-content:center;z-index:40}
+  .sheet{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+  .link{background:none;border:0;color:var(--teal);font-weight:600;cursor:pointer;padding:8px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="center">جارٍ التحميل…</div></div>
+
+<script>
+const SB_URL = 'https://qdbcnctepwucmmlelyrd.supabase.co';
+const SB_KEY = 'sb_publishable_5JzXpIYLM0_eOIvhupfS8Q_TU-SBrII';
+const PNAMES = ['','الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة'];
+
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+let TOKEN = store.get('ibnawf_t_token');
+let B = null; // bootstrap data
+
+async function rpc(fn, args){
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+    method:'POST', headers:{'apikey':SB_KEY,'Content-Type':'application/json'}, body: JSON.stringify(args || {})
+  });
+  const txt = await r.text();
+  let data = null; try { data = txt ? JSON.parse(txt) : null; } catch(e){}
+  if (!r.ok){
+    const msg = (data && (data.message || data.hint)) || 'تعذّر الاتصال';
+    if (msg === 'AUTH'){ logout(true); throw new Error('انتهت الجلسة، سجّل الدخول من جديد'); }
+    throw new Error(msg);
+  }
+  return data;
+}
+function toast(m){ const d=document.createElement('div'); d.className='toast'; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
+function logout(silent){ if(TOKEN && !silent) rpc('logout',{p_token:TOKEN}).catch(()=>{}); TOKEN=null; store.del('ibnawf_t_token'); renderLogin(); }
+const backBtn = `<button class="back" aria-label="رجوع" data-go="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
+
+/* ---------- login ---------- */
+function renderLogin(err){
+  $app.innerHTML = `
+    <div class="hero"><div><small>عبدالرحمن بن عوف الابتدائية</small><h1>رصد المعلم</h1><small>الغياب والمخالفات السلوكية</small></div></div>
+    <div class="body">
+      ${err ? `<div class="err">${esc(err)}</div>` : ''}
+      <div class="card" style="display:flex;flex-direction:column;gap:14px">
+        <div><label class="lb" for="ph">رقم الجوال</label><input class="f" id="ph" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" value="${esc(store.get('ibnawf_t_phone')||'')}"></div>
+        <div><label class="lb" for="pin">رمز الدخول</label><input class="f" id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••"></div>
+        <button class="btn teal" id="go">دخول</button>
+      </div>
+      <p class="muted" style="font-size:13px;text-align:center">رمز الدخول يستلمه المعلم من وكيل شؤون الطلاب</p>
+    </div>`;
+  const go = async () => {
+    const ph = document.getElementById('ph').value.trim(), pin = document.getElementById('pin').value.trim();
+    if(!ph || !pin) return;
+    const b = document.getElementById('go'); b.disabled = true; b.textContent = 'جارٍ الدخول…';
+    try{
+      const r = await rpc('login',{p_phone:ph,p_pin:pin});
+      if(!r.ok) return renderLogin(r.error);
+      TOKEN = r.token; store.set('ibnawf_t_token', TOKEN); store.set('ibnawf_t_phone', ph);
+      boot();
+    }catch(e){ renderLogin(e.message); }
+  };
+  document.getElementById('go').onclick = go;
+  document.getElementById('pin').onkeydown = e => { if(e.key==='Enter') go(); };
+}
+
+/* ---------- home ---------- */
+async function boot(){
+  $app.innerHTML = `<div class="center">جارٍ التحميل…</div>`;
+  try{ B = await rpc('t_bootstrap',{p_token:TOKEN}); renderHome(); }
+  catch(e){ if(TOKEN) $app.innerHTML = `<div class="body"><div class="err">${esc(e.message)}</div><button class="btn ghost" onclick="boot()">إعادة المحاولة</button></div>`; }
+}
+function periodLabel(n){ return PNAMES[n] || String(n); }
+function dateLabel(d){ try{ return new Date(d+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{weekday:'long',day:'numeric',month:'long'}); }catch(e){ return d; } }
+
+async function renderHome(){
+  const cur = B.current_period;
+  $app.innerHTML = `
+    <div class="hero">
+      <div><small>${esc(B.school)}</small><h1>أهلًا، ${esc(B.me.name)}</h1><small>${esc(dateLabel(B.today))}</small></div>
+      <button class="link" style="color:#CDEDEA" id="out">خروج</button>
+    </div>
+    <div class="body">
+      <div class="card" style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div><small class="muted">الحصة الحالية</small><div style="font-size:18px;font-weight:700">${cur ? 'الحصة '+periodLabel(cur) : 'خارج وقت الحصص'}</div></div>
+          ${cur===B.daily_period ? `<span class="note p" style="padding:6px 10px;border-radius:999px;font-weight:600">تُعتمد للغياب اليومي</span>`:''}
+        </div>
+        <div class="note p">الغائب في الحصة ${periodLabel(B.daily_period)} يُسجَّل غائبًا طوال اليوم</div>
+      </div>
+      <button class="big primary" data-go="absence">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16M9 15l2 2 4-4"/></svg>
+        <div><b>رصد غياب الحصة</b><span>اختر الغائبين أو «لا يوجد غياب»</span></div>
+      </button>
+      <button class="big outline" data-go="violation">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
+        <div><b>تسجيل مخالفة سلوكية</b><span>الدرجة الأولى والثانية</span></div>
+      </button>
+      <h2 style="margin:6px 0 0;font-size:15px">ما أدخلته اليوم</h2>
+      <div class="list" id="mine"><div class="muted" style="font-size:13px">جارٍ التحميل…</div></div>
+    </div>`;
+  document.getElementById('out').onclick = () => logout();
+  try{
+    const mine = await rpc('t_my_today',{p_token:TOKEN});
+    const el = document.getElementById('mine'); if(!el) return;
+    el.innerHTML = mine.length ? mine.map(m => `
+      <div class="item"><div><b style="font-size:14px">${esc(m.title)}</b><small>${esc(m.meta)} · ${esc(m.at)}</small></div>
+      <span style="font-size:12px;font-weight:600;color:${m.kind==='absence'?'var(--green)':'var(--amber)'}">${m.kind==='absence'?'تم الإرسال':(m.status==='closed'?'تمت المعالجة':'لدى الوكيل')}</span></div>`).join('')
+      : `<div class="muted" style="font-size:13px">لا شيء بعد</div>`;
+  }catch(e){}
+}
+
+/* ---------- absence ---------- */
+const AS = { cls:null, period:null, students:[], absent:new Set(), submitted:false, info:'' };
+function renderAbsence(){
+  AS.period = AS.period || B.current_period || B.daily_period;
+  AS.cls = AS.cls || store.get('ibnawf_t_class') || '';
+  $app.innerHTML = `
+    <div class="bar">${backBtn}<h1>رصد غياب الحصة</h1></div>
+    <div class="body" style="padding-bottom:4px">
+      <div><label class="lb" for="cls">الفصل</label>
+        <select class="f" id="cls"><option value="">اختر الفصل</option>${B.classes.map(c=>`<option value="${c.id}" ${String(c.id)===String(AS.cls)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div><span class="lb">الحصة</span><div class="chips" id="pers">${B.periods.map(p=>`<button class="chip ${p.no===AS.period?'on':''}" data-p="${p.no}" aria-label="الحصة ${periodLabel(p.no)}">${p.no}</button>`).join('')}</div></div>
+      ${AS.period===B.daily_period ? `<div class="note p">رصد هذه الحصة يُعتمد غيابًا لليوم كاملًا</div>`:''}
+      <div id="stuArea"></div>
+    </div>
+    <div class="foot" id="foot" style="display:none">
+      <button class="btn ghost" style="flex:1" id="none">لا يوجد غياب</button>
+      <button class="btn teal" style="flex:1.4" id="send">إرسال الغياب (0)</button>
+    </div>`;
+  document.getElementById('cls').onchange = e => { AS.cls = e.target.value; store.set('ibnawf_t_class', AS.cls); loadStudents(); };
+  document.getElementById('pers').onclick = e => { const b = e.target.closest('[data-p]'); if(!b) return; AS.period = +b.dataset.p; renderAbsence(); };
+  document.getElementById('none').onclick = () => confirmSheet(`تأكيد: لا يوجد غائب في فصل ${clsName()} — الحصة ${periodLabel(AS.period)}`, 'تأكيد', () => submitAbsence([]));
+  document.getElementById('send').onclick = () => {
+    if(!AS.absent.size) return toast('اختر الغائبين أو اضغط «لا يوجد غياب»');
+    submitAbsence([...AS.absent]);
+  };
+  if(AS.cls) loadStudents();
+}
+function clsName(){ const c = B.classes.find(c=>String(c.id)===String(AS.cls)); return c ? c.name : ''; }
+async function loadStudents(){
+  const area = document.getElementById('stuArea'), foot = document.getElementById('foot');
+  if(!AS.cls){ area.innerHTML=''; foot.style.display='none'; return; }
+  area.innerHTML = `<div class="muted">جارٍ تحميل الطلاب…</div>`;
+  try{
+    const r = await rpc('t_class_students',{p_token:TOKEN,p_class_id:+AS.cls,p_period:AS.period});
+    AS.students = r.students; AS.absent = new Set(r.students.filter(s=>s.absent).map(s=>s.id));
+    AS.submitted = r.submitted; AS.info = r.submitted ? `رُصد سابقًا بواسطة ${r.submitted_by} الساعة ${r.submitted_at} — يمكنك التعديل وإعادة الإرسال` : '';
+    drawStudents(); foot.style.display='flex';
+  }catch(e){ area.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+function drawStudents(){
+  const area = document.getElementById('stuArea');
+  area.innerHTML = `
+    ${AS.info ? `<div class="note g" style="margin-bottom:10px">${esc(AS.info)}</div>`:''}
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px"><span class="muted">اضغط على الغائب · ${AS.students.length} طالبًا</span><b style="color:var(--red)">${AS.absent.size} غائب</b></div>
+    <div class="list" id="stuList">${AS.students.map(s=>`
+      <button class="stu ${AS.absent.has(s.id)?'abs':''}" data-s="${s.id}"><span>${esc(s.name)}</span><span class="t">${AS.absent.has(s.id)?'غائب':'حاضر'}</span></button>`).join('')}</div>`;
+  document.getElementById('stuList').onclick = e => {
+    const b = e.target.closest('[data-s]'); if(!b) return;
+    const id = +b.dataset.s; AS.absent.has(id) ? AS.absent.delete(id) : AS.absent.add(id); drawStudents();
+  };
+  document.getElementById('send').textContent = `إرسال الغياب (${AS.absent.size})`;
+}
+async function submitAbsence(ids){
+  const b = document.getElementById('send'), n = document.getElementById('none'); b.disabled = n.disabled = true;
+  try{
+    await rpc('t_submit_absence',{p_token:TOKEN,p_class_id:+AS.cls,p_period:AS.period,p_student_ids:ids});
+    toast(ids.length ? `تم إرسال ${ids.length} غائب — فصل ${clsName()}` : `تم: لا يوجد غياب — فصل ${clsName()}`);
+    renderHome();
+  }catch(e){ toast(e.message); b.disabled = n.disabled = false; }
+}
+
+/* ---------- violation ---------- */
+const VS = { cls:'', student:null, degree:1, type:null, students:[], q:'' };
+function renderViolation(){
+  VS.cls = VS.cls || store.get('ibnawf_t_class') || '';
+  const types = B.vtypes.filter(t=>t.degree===VS.degree);
+  $app.innerHTML = `
+    <div class="bar">${backBtn}<h1>تسجيل مخالفة سلوكية</h1></div>
+    <div class="body">
+      <div><label class="lb" for="cls">الفصل</label>
+        <select class="f" id="cls"><option value="">اختر الفصل</option>${B.classes.map(c=>`<option value="${c.id}" ${String(c.id)===String(VS.cls)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div><label class="lb" for="stu">الطالب</label>
+        <select class="f" id="stu" ${VS.cls?'':'disabled'}><option value="">${VS.cls?'اختر الطالب':'اختر الفصل أولًا'}</option>${VS.students.map(s=>`<option value="${s.id}" ${s.id===VS.student?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+      <div><span class="lb">الدرجة</span><div class="row">
+        <button class="chip ${VS.degree===1?'on':''}" style="flex:1" data-d="1">الأولى</button>
+        <button class="chip ${VS.degree===2?'on':''}" style="flex:1" data-d="2">الثانية</button></div></div>
+      <div><span class="lb">نوع المخالفة</span><div class="opts" id="types">${types.map(t=>`
+        <button class="opt ${t.id===VS.type?'on':''}" data-t="${t.id}"><span>${esc(t.title)}</span><span aria-hidden="true">${t.id===VS.type?'●':'○'}</span></button>`).join('') || '<div class="muted" style="padding:12px">لا توجد بنود</div>'}</div></div>
+      <div><label class="lb" for="note">وصف مختصر <span class="muted" style="font-weight:400">(اختياري)</span></label><textarea class="f" id="note" maxlength="500"></textarea></div>
+    </div>
+    <div class="foot"><button class="btn purple" style="flex:1" id="send">إرسال للوكيل</button></div>`;
+  document.getElementById('cls').onchange = async e => { VS.cls = e.target.value; VS.student = null; store.set('ibnawf_t_class', VS.cls); await loadVStudents(); renderViolation(); };
+  document.getElementById('stu').onchange = e => { VS.student = +e.target.value || null; };
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { VS.degree = +b.dataset.d; VS.type = null; keepNote(); renderViolation(); });
+  document.getElementById('types').onclick = e => { const b = e.target.closest('[data-t]'); if(!b) return; VS.type = +b.dataset.t; keepNote(); renderViolation(); };
+  const note = document.getElementById('note'); note.value = VS.note || ''; note.oninput = () => VS.note = note.value;
+  document.getElementById('send').onclick = sendViolation;
+  if(VS.cls && !VS.students.length) loadVStudents().then(renderViolation);
+}
+function keepNote(){ const n = document.getElementById('note'); if(n) VS.note = n.value; }
+async function loadVStudents(){
+  if(!VS.cls){ VS.students = []; return; }
+  try{ const r = await rpc('t_class_students',{p_token:TOKEN,p_class_id:+VS.cls,p_period:B.current_period||B.daily_period}); VS.students = r.students; }
+  catch(e){ toast(e.message); }
+}
+async function sendViolation(){
+  if(!VS.student) return toast('اختر الطالب');
+  if(!VS.type) return toast('اختر نوع المخالفة');
+  const b = document.getElementById('send'); b.disabled = true; b.textContent = 'جارٍ الإرسال…';
+  try{
+    await rpc('t_add_violation',{p_token:TOKEN,p_student_id:VS.student,p_type_id:VS.type,p_note:VS.note||null,p_period:B.current_period});
+    toast('تم إرسال المخالفة للوكيل');
+    VS.student = null; VS.type = null; VS.note = '';
+    renderHome();
+  }catch(e){ toast(e.message); b.disabled = false; b.textContent = 'إرسال للوكيل'; }
+}
+
+/* ---------- shared ---------- */
+function confirmSheet(text, okLabel, onOk){
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="sheet"><b style="font-size:16px">${esc(text)}</b>
+    <div class="row"><button class="btn ghost" style="flex:1" data-x>إلغاء</button><button class="btn teal" style="flex:1" data-ok>${esc(okLabel)}</button></div></div>`;
+  m.onclick = e => { if(e.target===m || e.target.closest('[data-x]')) m.remove(); if(e.target.closest('[data-ok]')){ m.remove(); onOk(); } };
+  document.body.appendChild(m);
+}
+$app.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if(!g) return;
+  const v = g.dataset.go;
+  if(v==='home') renderHome(); else if(v==='absence') renderAbsence(); else if(v==='violation') renderViolation();
+  window.scrollTo(0,0);
+});
+TOKEN ? boot() : renderLogin();
+</script>
+</body>
+</html>
