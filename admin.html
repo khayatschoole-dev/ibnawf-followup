@@ -571,9 +571,9 @@ async function vSettings(){
     </section>
     <section class="card" style="display:flex;flex-direction:column;gap:12px">
       <div class="head"><h2>المعلمون (${teachers.length})</h2><button class="btn purple sm" id="addU">+ إضافة معلم</button></div>
-      <div class="tbl" style="border:1px solid var(--line)"><table><thead><tr><th>الاسم</th><th>حصص بالجدول</th><th>أجهزة مسجّلة</th><th>الحالة</th><th></th></tr></thead><tbody>
-        ${teachers.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${u.lessons}</td><td>${u.sessions}</td><td>${u.active?'<span class="pill p-ok">نشط</span>':'<span class="pill p-new">موقوف</span>'}</td>
-          <td style="white-space:nowrap"><button class="btn line sm" data-u="${u.id}">تعديل</button> ${u.sessions?`<button class="btn line sm" data-lo="${u.id}">خروج الأجهزة</button>`:''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">لا يوجد معلمون — استورد الجدول</td></tr>'}</tbody></table></div>
+      <div class="tbl" style="border:1px solid var(--line)"><table><thead><tr><th>الاسم</th><th>حصص بالجدول</th><th>أجهزة مسجّلة</th><th>تسجيل التأخر</th><th>الحالة</th><th></th></tr></thead><tbody>
+        ${teachers.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${u.lessons}</td><td>${u.sessions}</td><td><label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-late="${u.id}" ${u.can_late?'checked':''}> ${u.can_late?'مسموح':'—'}</label></td><td>${u.active?'<span class="pill p-ok">نشط</span>':'<span class="pill p-new">موقوف</span>'}</td>
+          <td style="white-space:nowrap"><button class="btn line sm" data-u="${u.id}">تعديل</button> ${u.sessions?`<button class="btn line sm" data-lo="${u.id}">خروج الأجهزة</button>`:''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">لا يوجد معلمون — استورد الجدول</td></tr>'}</tbody></table></div>
     </section>
     <section class="card" style="display:flex;flex-direction:column;gap:12px">
       <div class="head"><h2>حسابات الوكيل</h2><button class="btn purple sm" id="addA">+ إضافة وكيل</button></div>
@@ -600,6 +600,7 @@ async function vSettings(){
   $('#addA').onclick = () => userForm(null, 'admin');
   document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>userForm(byId(b.dataset.u)));
   document.querySelectorAll('[data-lo]').forEach(b=>b.onclick=()=>confirmBox(`تسجيل خروج أجهزة «${byId(b.dataset.lo).name}»؟ سيُطلب منه الدخول من جديد.`, async()=>{ await call('a_logout_staff',{p_id:b.dataset.lo}); toast('تم'); vSettings(); }));
+  document.querySelectorAll('[data-late]').forEach(c=>c.onchange=async()=>{ try{ await call('a_staff_late',{p_id:c.dataset.late,p_on:c.checked}); toast(c.checked?'سُمح له بتسجيل التأخر الصباحي':'أُلغيت الصلاحية'); vSettings(); }catch(e){ toast(e.message); c.checked=!c.checked; } });
   $('#addV').onclick = () => vtForm(null);
   document.querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>vtForm(vts[+b.dataset.vt]));
   $('#saveTP').onclick = async () => { try{ await call('a_set_teacher_password',{p_password:$('#tpw').value,p_logout_all:$('#tlo').value==='1'}); $('#tpw').value=''; toast('تم حفظ كلمة المرور'); vSettings(); }catch(e){ toast(e.message); } };
