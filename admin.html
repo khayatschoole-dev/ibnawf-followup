@@ -163,7 +163,7 @@ function renderLogin(err){
 }
 
 /* ---------- shell ---------- */
-const NAV_ADMIN = [['today','موجز الصباح'],['alerts','التنبيهات'],['board','لوحة التحكم'],['absence','الغياب اليومي'],['violations','المخالفات السلوكية'],['lates','التأخر الصباحي'],['cases','الحالات الصحية والاجتماعية'],['add','إضافة سجل'],['students','الطلاب'],['settings','الإعدادات']];
+const NAV_ADMIN = [['today','موجز اليوم'],['alerts','التنبيهات'],['board','لوحة التحكم'],['absence','الغياب اليومي'],['violations','المخالفات السلوكية'],['lates','التأخر الصباحي'],['cases','الحالات الصحية والاجتماعية'],['add','إضافة سجل'],['students','الطلاب'],['settings','الإعدادات']];
 const NAV_COUNSELOR = [['alerts','التنبيهات'],['board','لوحة التحكم']];
 let NAV = NAV_ADMIN, ROLE = 'admin';
 async function start(){
@@ -396,7 +396,7 @@ async function vToday(){
   const nowTxt = !d.is_today ? '' : cur ? `الآن الحصة ${cur} · تنتهي ${P[cur].ends}` : nxt ? `الحصة التالية ${nxt} · تبدأ ${P[nxt].starts}` : 'انتهى اليوم الدراسي';
 
   $('#main').innerHTML = `
-    <div class="head"><div><h1>موجز الصباح</h1><small>${esc(fmtDate(d.date))}</small></div>
+    <div class="head"><div><h1>موجز اليوم</h1><small>${esc(fmtDate(d.date))}</small></div>
       <div class="tools">${dateTool()}<button class="btn purple" data-add>+ إضافة سجل</button></div></div>
     <section class="brief-hero">
       <div class="bh-top"><span>${d.is_today?'صباح الخير':'ملخص يوم سابق'}${ME?'، '+esc(ME):''}</span>${nowTxt && !(bd && !holiday)?`<span class="now-pill">${esc(nowTxt)}</span>`:''}</div>
