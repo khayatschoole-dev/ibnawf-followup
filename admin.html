@@ -156,9 +156,10 @@
   .opts-r{display:flex;flex-direction:column;gap:6px}.opt-r{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
   .opt-r:has(input:checked){border-color:var(--teal);background:#F0FDFA}
   .rpt{background:#fff;max-width:210mm;margin:0 auto;padding:14mm 12mm;box-shadow:0 8px 30px rgba(8,47,73,.12);border-radius:4px;color:#000;font-size:12.5px}
-  .rpt-h{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px;align-items:center;border-bottom:2px solid #0F766E;padding-bottom:10px;margin-bottom:12px}
+  .rpt-h{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;border-bottom:2px solid #0F766E;padding-bottom:10px;margin-bottom:10px}
+  .rpt-logo{text-align:center}.rpt-logo img{height:72px;width:auto;display:block;margin:0 auto}
   .rpt-hr,.rpt-hl{display:flex;flex-direction:column;gap:2px;font-size:12px}.rpt-hl{text-align:left;align-items:flex-end}
-  .rpt-hc{text-align:center;display:flex;flex-direction:column;gap:3px}.rpt-hc h2{margin:0;font-size:18px;color:#0F5F59}.rpt-hc span{font-size:12px}
+  .rpt-hc{text-align:center;display:flex;flex-direction:column;gap:3px;margin-bottom:10px}.rpt-hc h2{margin:0;font-size:18px;color:#0F5F59}.rpt-hc span{font-size:12px}
   .rpt-sum{margin:8px 0;font-size:12.5px}
   .rpt h3{font-size:14px;margin:14px 0 6px;color:#0F5F59}
   .rpt-t{width:100%;border-collapse:collapse;min-width:0;margin:6px 0}
@@ -761,9 +762,10 @@ function rptHead(r){
   const td = today();
   return `<header class="rpt-h">
     <div class="rpt-hr"><b>المملكة العربية السعودية</b><b>وزارة التعليم</b><span>${esc(m.region||'')}</span><span>${esc(m.office||'')}</span><span>مدرسة ${esc((m.school||'').replace(/^مدرسة\s*/,''))}</span></div>
-    <div class="rpt-hc"><h2>${rptTitle(r)}</h2><span>${period}</span>${m.cls?`<span>الفصل: ${esc(m.cls)}</span>`:''}</div>
+    <div class="rpt-logo"><img src="moe-logo.png" alt="شعار وزارة التعليم"></div>
     <div class="rpt-hl"><span>التاريخ: ${hijri(td)}</span><span>الموافق: ${greg(td)}م</span><span>العام الدراسي ${hijri(td).match(/\d{4}/)?.[0]||''}هـ</span></div>
-  </header>`;
+  </header>
+  <div class="rpt-hc"><h2>${rptTitle(r)}</h2><span>${period}</span>${m.cls?`<span>الفصل: ${esc(m.cls)}</span>`:''}</div>`;
 }
 function rptFoot(r){ const m = r.meta;
   return `<footer class="rpt-f"><div><b>وكيل شؤون الطلاب</b><span>الاسم: ${esc(m.agent||'............................')}</span><span>التوقيع: ............................</span></div>
