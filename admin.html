@@ -352,7 +352,7 @@ async function vAlerts(){
         <div><a href="#" class="al-name" data-stu="${a.student_id}">${esc(a.student)}</a><div class="muted" style="font-size:14px">فصل ${esc(a.cls)} · الحصة ${a.period} · أبلغ: ${esc(a.by||'—')}</div></div>
         ${a.now_lesson ? `<div class="note" style="background:#F0FDFA;color:#115E59">الفصل الآن: الحصة ${a.now_lesson.period} مع ${esc(a.now_lesson.teacher||'—')} (${esc(a.now_lesson.subject||'')})</div>` : ''}
         ${a.note ? `<div style="font-size:14px">📝 ${esc(a.note)}</div>` : ''}
-        ${a.phone ? `<a class="btn line sm" style="display:inline-flex;align-items:center;text-decoration:none;width:max-content" href="tel:${esc(a.phone)}">اتصال بولي الأمر ${esc(a.phone)}</a>` : '<span class="muted" style="font-size:13px">لا يوجد رقم ولي أمر</span>'}
+        ${a.phone ? `<a class="btn line sm" style="display:inline-flex;align-items:center;text-decoration:none;width:max-content" href="tel:${esc(a.phone)}">اتصال بولي الأمر ${esc(HIDE?mask(a.phone):a.phone)}</a>` : '<span class="muted" style="font-size:13px">لا يوجد رقم ولي أمر</span>'}
         <div class="tools">${a.status==='new' ? `<button class="btn sm teal" data-st="found" data-id="${a.id}">وُجد الطالب</button><button class="btn sm red" data-st="not_found" data-id="${a.id}">لم يُعثر عليه</button>`
           : `<span class="pill ${a.status==='found'?'p-ok':'p-new'}">${a.status==='found'?'وُجد الطالب':'لم يُعثر عليه'} · ${esc(a.handled_by||'')} ${esc(a.handled_at||'')}</span><button class="btn sm line" data-st="new" data-id="${a.id}">إعادة فتح</button>`}</div>
       </article>`).join('')}</div>`
@@ -710,14 +710,15 @@ function studentPicker(input, box, onPick){
 /* ---------- students ---------- */
 async function vStudents(){
   $('#main').innerHTML = `<div class="head"><div><h1>الطلاب</h1><small>ابحث بالاسم أو اختر فصلًا</small></div></div>
-    <div class="tools"><input class="f" id="q" placeholder="بحث بالاسم أو رقم الهوية" style="max-width:340px">
+    <div class="tools"><input class="f" id="q" placeholder="بحث بالاسم أو رقم الهوية" style="max-width:340px"><button class="btn ${HIDE?'teal':'line'}" id="hideL">${HIDE?'إظهار البيانات':'إخفاء البيانات'}</button>
       <select class="f" id="c" style="max-width:160px"><option value="">كل الفصول</option>${META.classes.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
     <div id="res" class="tbl"></div>`;
   const load = async () => { const q = $('#q').value.trim(), c = $('#c').value;
     if(!q && !c){ $('#res').innerHTML = '<p class="muted" style="padding:14px">اكتب اسمًا أو اختر فصلًا</p>'; return; }
     const r = await call('a_search_students',{p_q:q||null,p_class_id:c?+c:null});
-    $('#res').innerHTML = `<table><thead><tr><th>الطالب</th><th>الفصل</th><th>رقم الهوية</th></tr></thead><tbody>${r.map(s=>`<tr class="clk" data-stu="${s.id}"><td><b>${esc(s.name)}</b></td><td>${esc(s.cls)}</td><td class="muted">${esc(s.noor_id||'')}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">لا نتائج</td></tr>'}</tbody></table>`;
-    document.querySelectorAll('[data-stu]').forEach(r=>r.onclick=()=>studentModal(+r.dataset.stu)); };
+    $('#res').innerHTML = `<table><thead><tr><th>الطالب</th><th>الفصل</th><th>رقم الهوية</th></tr></thead><tbody>${r.map(s=>`<tr class="clk" data-stu="${s.id}"><td><b>${esc(s.name)}</b></td><td>${esc(s.cls)}</td><td class="muted" dir="ltr" style="text-align:right">${esc(s.noor_id?(HIDE?mask(s.noor_id):s.noor_id):'')}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">لا نتائج</td></tr>'}</tbody></table>`;
+    document.querySelectorAll('[data-stu]').forEach(r=>r.onclick=()=>go('sfile',{id:+r.dataset.stu})); };
+  $('#hideL').onclick = () => { HIDE = !HIDE; store.set('ibnawf_hide', HIDE?'1':'0'); $('#hideL').textContent = HIDE?'إظهار البيانات':'إخفاء البيانات'; $('#hideL').className = 'btn '+(HIDE?'teal':'line'); load(); };
   let t; $('#q').oninput = () => { clearTimeout(t); t = setTimeout(load, 300); }; $('#c').onchange = load; load();
 }
 async function studentModal(id){
@@ -736,6 +737,8 @@ async function studentModal(id){
 
 /* ---------- student file ---------- */
 const SF = { id:null, tab:'all' };
+let HIDE = store.get('ibnawf_hide') === '1';
+const mask = v => { v = String(v||''); return v.length > 4 ? '•'.repeat(v.length-4) + v.slice(-4) : '••••'; };
 const AB_ST = {excused:'غائب بعذر', permission:'مستأذن', late:'حضر متأخرًا'};
 const waLink = p => p ? 'https://wa.me/966'+String(p).replace(/^0/,'') : '';
 async function vStudentFile(opts){
@@ -761,7 +764,7 @@ async function vStudentFile(opts){
     ...f.period_absences.map(p=>({d:p.date, k:'pabs', t:'غائب عن الحصة '+p.period, m:p.by?'رصد: '+p.by:''})),
     ...f.lates.map(l=>({d:l.date, k:'late', t:`تأخر صباحي ${l.minutes} دقيقة`, m:['الحضور '+l.arrival, l.reason, l.by].filter(Boolean).join(' · ')})),
     ...f.violations.map(v=>({d:v.date, k:'v'+v.degree, t:`مخالفة درجة ${DEG[v.degree]||v.degree}: ${v.title}`, m:[v.period?'الحصة '+v.period:'', VST[v.status]||v.status, v.action?'الإجراء: '+v.action:'', v.by].filter(Boolean).join(' · ')})),
-    ...f.cases.map(c=>({d:c.date, k:'case', t:(c.type==='health'?'حالة صحية':'حالة اجتماعية'), m:[c.description, c.status==='closed'?'مغلقة':''].filter(Boolean).join(' · ')})),
+    ...f.cases.map(c=>({d:c.date, k:'case', t:(c.type==='health'?'حالة صحية':'حالة اجتماعية'), m:[HIDE?'التفاصيل مخفية':c.description, c.status==='closed'?'مغلقة':''].filter(Boolean).join(' · ')})),
     ...f.alerts.map(a=>({d:a.date, k:'alert', t:(a.kind==='escape'?'بلاغ هروب':'غاب بعد حضوره')+' — الحصة '+a.period, m:[a.by?'أبلغ: '+a.by:'', a.status==='found'?'وُجد':a.status==='not_found'?'لم يُعثر عليه':'مفتوح', a.note].filter(Boolean).join(' · ')}))
   ].sort((a,b)=> a.d<b.d?1:a.d>b.d?-1:0);
   const TABS = [['all','السجل الكامل',ev.length],['abs','الغياب',f.absences.length],['pabs','غياب الحصص',f.period_absences.length],['late','التأخر',f.lates.length],['vio','المخالفات',f.violations.length],['case','الحالات',f.cases.length],['alert','التنبيهات',f.alerts.length]];
@@ -770,17 +773,17 @@ async function vStudentFile(opts){
     vio:ev.filter(e=>/^v\d/.test(e.k)), case:ev.filter(e=>e.k==='case'), alert:ev.filter(e=>e.k==='alert')}[SF.tab] || ev;
   $('#main').innerHTML = `
     <div class="head no-print"><div><h1>ملف الطالب</h1><small>كل ما يخص الطالب في مكان واحد</small></div>
-      <div class="tools"><button class="btn line" id="sfnew">طالب آخر</button><button class="btn line" id="sfprint">طباعة السجل الرسمي</button></div></div>
+      <div class="tools"><button class="btn ${HIDE?'teal':'line'}" id="sfhide" aria-pressed="${HIDE}">${HIDE?'إظهار البيانات':'إخفاء البيانات'}</button><button class="btn line" id="sfnew">طالب آخر</button><button class="btn line" id="sfprint">طباعة السجل الرسمي</button></div></div>
     <section class="sf-hero">
       <div class="sf-av">${esc(initials)}</div>
       <div class="sf-main">
         <h2>${esc(f.name)}${f.active?'':' <span class="pill p-new">غير نشط</span>'}</h2>
         <div class="sf-facts">
           <span><small>الفصل</small><b>${esc(f.cls||'—')}</b></span>
-          <span><small>رقم الهوية</small><b dir="ltr">${esc(f.noor_id||'—')}</b>${f.noor_id?`<button class="sf-mini" data-copy="${esc(f.noor_id)}" title="نسخ">نسخ</button>`:''}</span>
-          <span><small>جوال ولي الأمر</small><b dir="ltr">${esc(f.phone||'غير مسجل')}</b><button class="sf-mini" id="sfph">تعديل</button></span>
+          <span><small>رقم الهوية</small><b dir="ltr">${esc(f.noor_id?(HIDE?mask(f.noor_id):f.noor_id):'—')}</b>${f.noor_id&&!HIDE?`<button class="sf-mini" data-copy="${esc(f.noor_id)}" title="نسخ">نسخ</button>`:''}</span>
+          <span><small>جوال ولي الأمر</small><b dir="ltr">${esc(f.phone?(HIDE?mask(f.phone):f.phone):'غير مسجل')}</b>${HIDE?'':'<button class="sf-mini" id="sfph">تعديل</button>'}</span>
         </div>
-        <div class="tools">${f.phone?`<a class="btn sm teal" href="tel:${esc(f.phone)}">اتصال بولي الأمر</a><a class="btn sm line" target="_blank" rel="noopener" href="${waLink(f.phone)}">واتساب</a>`:''}
+        <div class="tools">${f.phone&&!HIDE?`<a class="btn sm teal" href="tel:${esc(f.phone)}">اتصال بولي الأمر</a><a class="btn sm line" target="_blank" rel="noopener" href="${waLink(f.phone)}">واتساب</a>`:''}
           <button class="btn sm line" data-addk="violation">+ مخالفة</button><button class="btn sm line" data-addk="absence">+ غياب</button><button class="btn sm line" data-addk="late">+ تأخر</button><button class="btn sm line" data-addk="case">+ حالة</button></div>
       </div>
     </section>
@@ -798,7 +801,8 @@ async function vStudentFile(opts){
   $('#sfprint').onclick = () => { RPT.kind='student'; RPT.student={id:f.id,name:f.name,cls:f.cls}; RPT.from='2020-01-01'; RPT.to=today(); RPT.data=null; go('reports'); };
   document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{ navigator.clipboard?.writeText(b.dataset.copy).then(()=>toast('نُسخ رقم الهوية')).catch(()=>{}); });
   document.querySelectorAll('[data-addk]').forEach(b=>b.onclick=()=>{ ADD.student={id:f.id,name:f.name,cls:f.cls}; go('add',{kind:b.dataset.addk}); });
-  $('#sfph').onclick = async () => { const v = prompt('جوال ولي الأمر (05xxxxxxxx)', f.phone||''); if(v===null) return;
+  $('#sfhide').onclick = () => { HIDE = !HIDE; store.set('ibnawf_hide', HIDE?'1':'0'); vStudentFile(); };
+  if($('#sfph')) $('#sfph').onclick = async () => { const v = prompt('جوال ولي الأمر (05xxxxxxxx)', f.phone||''); if(v===null) return;
     try{ await call('a_student_phone',{p_student_id:f.id,p_phone:v}); toast('تم تحديث الرقم'); vStudentFile(); }catch(e){ toast(e.message); } };
 }
 
