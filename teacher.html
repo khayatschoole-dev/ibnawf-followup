@@ -27,6 +27,7 @@
   .big b{display:block;font-size:18px}
   .big span{font-size:13px}
   .big.primary{background:var(--teal);color:#fff}.big.primary span{color:#D5F2EF}
+  .big.outline.red{color:#912018;border-color:#D92D20}
   .big.outline{background:#fff;color:#4C1D95;border:2px solid var(--purple)}.big.outline span{color:var(--muted)}
   label.lb{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
   .f{width:100%;min-height:48px;border-radius:12px;border:1px solid #C9D1DA;padding:0 12px;background:#fff}
@@ -169,6 +170,10 @@ async function renderHome(){
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
         <div><b>تسجيل التأخر الصباحي</b><span>اختر الفصل ثم الطلاب المتأخرين</span></div>
       </button>` : ''}
+      ${(B.vtypes||[]).length ? `<button class="big outline red" data-go="escape">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h3a2 2 0 0 1 2 2v14M2 20h3M13 20h9M10 12v.01M13 4.6v16.8l-9-2V6.6z"/></svg>
+        <div><b>بلاغ هروب من الحصة</b><span>خرج من الفصل ولم يعد — يظهر في لوحة الوكيل فورًا</span></div>
+      </button>` : ''}
       ${myLessonsHtml()}
       <h2 style="margin:6px 0 0;font-size:15px">ما أدخلته اليوم</h2>
       <div class="list" id="mine"><div class="muted" style="font-size:13px">جارٍ التحميل…</div></div>
@@ -242,6 +247,55 @@ async function submitAbsence(ids){
     toast(ids.length ? `تم إرسال ${ids.length} غائب — فصل ${clsName()}` : `تم: لا يوجد غياب — فصل ${clsName()}`);
     renderHome();
   }catch(e){ toast(e.message); b.disabled = n.disabled = false; }
+}
+
+/* ---------- escape report (teacher-allowed violation types) ---------- */
+const ES = { cls:'', period:null, students:[], student:null, type:null, note:'' };
+function renderEscape(){
+  const l = curLesson();
+  if(!ES.cls && l) ES.cls = String(l.class_id);
+  ES.period = ES.period || B.current_period || (l && l.period) || null;
+  ES.type = ES.type || (B.vtypes[0] && B.vtypes[0].id);
+  $app.innerHTML = `
+    <div class="bar">${backBtn}<h1>بلاغ هروب من الحصة</h1></div>
+    <div class="body">
+      <div><label class="lb" for="ecls">الفصل</label>
+        <select class="f" id="ecls"><option value="">اختر الفصل</option>${B.classes.map(c=>`<option value="${c.id}" ${String(c.id)===String(ES.cls)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div><span class="lb">الحصة</span><div class="chips" id="eper">${B.periods.map(p=>`<button class="chip ${p.no===ES.period?'on':''}" data-p="${p.no}">${p.no}</button>`).join('')}</div></div>
+      ${B.vtypes.length > 1 ? `<div><label class="lb" for="etype">نوع البلاغ</label><select class="f" id="etype">${B.vtypes.map(t=>`<option value="${t.id}" ${t.id===ES.type?'selected':''}>${esc(t.title)}</option>`).join('')}</select></div>`
+        : `<div class="note p">${esc(B.vtypes[0].title)}</div>`}
+      <div><span class="lb">الطالب</span><div id="eStu">${ES.cls ? '<div class="muted">جارٍ التحميل…</div>' : '<div class="muted" style="font-size:14px">اختر الفصل أولًا</div>'}</div></div>
+      <div><label class="lb" for="enote">ملاحظة <span class="muted" style="font-weight:400">(اختياري: متى خرج، إلى أين)</span></label><textarea class="f" id="enote" maxlength="500">${esc(ES.note)}</textarea></div>
+    </div>
+    <div class="foot"><button class="btn" style="flex:1;background:#D92D20;color:#fff" id="esend">إرسال البلاغ للوكيل</button></div>`;
+  document.getElementById('ecls').onchange = e => { ES.cls = e.target.value; ES.student = null; ES.students = []; renderEscape(); };
+  document.getElementById('eper').onclick = e => { const b = e.target.closest('[data-p]'); if(!b) return; ES.period = +b.dataset.p; keepE(); renderEscape(); };
+  const t = document.getElementById('etype'); if(t) t.onchange = e => { ES.type = +e.target.value; };
+  document.getElementById('enote').oninput = e => ES.note = e.target.value;
+  document.getElementById('esend').onclick = sendEscape;
+  if(ES.cls) loadEStudents();
+}
+function keepE(){ const n = document.getElementById('enote'); if(n) ES.note = n.value; }
+async function loadEStudents(){
+  const box = document.getElementById('eStu');
+  try{
+    if(!ES.students.length){ const r = await rpc('t_class_students',{p_token:TOKEN,p_class_id:+ES.cls,p_period:ES.period||B.daily_period}); ES.students = r.students; }
+    box.innerHTML = `<div class="list" id="eList">${ES.students.map(s=>`<button class="stu ${s.id===ES.student?'abs':''}" data-s="${s.id}"><span>${esc(s.name)}</span><span class="t">${s.id===ES.student?'هارب':''}</span></button>`).join('')}</div>`;
+    document.getElementById('eList').onclick = e => { const b = e.target.closest('[data-s]'); if(!b) return; ES.student = +b.dataset.s; loadEStudents(); };
+  }catch(e){ box.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+async function sendEscape(){
+  if(!ES.cls) return toast('اختر الفصل');
+  if(!ES.student) return toast('اختر الطالب');
+  if(!ES.period) return toast('اختر الحصة');
+  const st = ES.students.find(x=>x.id===ES.student);
+  confirmSheet(`إرسال بلاغ هروب: ${st?st.name:''} — الحصة ${periodLabel(ES.period)}`, 'إرسال', async () => {
+    const b = document.getElementById('esend'); b.disabled = true; b.textContent = 'جارٍ الإرسال…';
+    try{
+      await rpc('t_add_violation',{p_token:TOKEN,p_student_id:ES.student,p_type_id:ES.type,p_note:ES.note||null,p_period:ES.period});
+      toast('وصل البلاغ للوكيل'); ES.student = null; ES.note = ''; renderHome();
+    }catch(e){ toast(e.message); b.disabled = false; b.textContent = 'إرسال البلاغ للوكيل'; }
+  });
 }
 
 /* ---------- morning lateness (permitted teachers only) ---------- */
@@ -321,7 +375,7 @@ $app.addEventListener('click', e => {
   if(ls){ const l = B.my_lessons.find(x=>x.period===+ls.dataset.lesson); AS.cls = String(l.class_id); AS.period = l.period; renderAbsence(); window.scrollTo(0,0); return; }
   const g = e.target.closest('[data-go]'); if(!g) return;
   const v = g.dataset.go;
-  if(v==='home') renderHome(); else if(v==='absence'){ const l = curLesson(); if(l){ AS.cls = String(l.class_id); AS.period = l.period; } renderAbsence(); } else if(v==='late') renderLate();
+  if(v==='home') renderHome(); else if(v==='absence'){ const l = curLesson(); if(l){ AS.cls = String(l.class_id); AS.period = l.period; } renderAbsence(); } else if(v==='late') renderLate(); else if(v==='escape') renderEscape();
   window.scrollTo(0,0);
 });
 TOKEN ? boot() : renderLogin();
