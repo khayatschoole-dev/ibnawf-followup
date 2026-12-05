@@ -523,7 +523,7 @@ async function vAbsence(){
     return `<span class="ab-chip ${t?t[1]:''}"><a href="#" data-stu="${s.id}">${esc(s.name)}</a>${t?` <em>${t[0]}${s.status==='late'&&s.late_at?' '+esc(s.late_at):''}</em>`:''}${s.source==='admin'?' <small>بإدخال الوكيل</small>':''}
       <button class="ab-edit" data-ed="${s.id}" title="تعديل الحالة" aria-label="تعديل حالة ${esc(s.name)}">✎</button></span>`; };
   $('#main').innerHTML = `
-    <div class="head"><div><h1>الغياب اليومي</h1><small>يُعتمد رصد الحصة ${d.daily_period}: الغائب فيها غائب طوال اليوم — اضغط ✎ لتعديل حالة الطالب</small></div>
+    <div class="head"><div><h1>الغياب اليومي</h1><small>${d.daily_period2&&d.daily_period2!==d.daily_period?`الغائب في الحصتين ${d.daily_period} و${d.daily_period2} معًا غائب طوال اليوم (قبل رصد الحصة ${d.daily_period2} تظهر غيابات الحصة ${d.daily_period} مبدئيًا)`:`يُعتمد رصد الحصة ${d.daily_period}: الغائب فيها غائب طوال اليوم`} — اضغط ✎ لتعديل حالة الطالب</small></div>
       <div class="tools">${dateTool()}<button class="btn line" id="csv">تصدير Excel</button><button class="btn line" onclick="print()">طباعة</button><button class="btn purple" data-add>+ تسجيل غياب</button></div></div>
     <div class="tools">
       <span class="card" style="padding:10px 16px">الغائبون: <b>${netAbsent}</b>${cnt('excused')?` <small class="muted">(منهم ${cnt('excused')} بعذر)</small>`:''}</span>
@@ -534,7 +534,7 @@ async function vAbsence(){
     <div class="tbl"><table><thead><tr><th>الفصل</th><th>الحالة</th><th>المعلم</th><th>وقت الرصد</th><th>الغائبون</th><th>الأسماء</th></tr></thead><tbody>
       ${rows.map(r=>{ const n = r.students.filter(s=>s.status!=='permission'&&s.status!=='late').length;
         return `<tr class="${r.done?'':'miss'}"><td><b>${esc(r.cls)}</b></td>
-        <td><span class="pill ${r.done?'p-ok':'p-new'}">${r.done?'رُصد':'لم يُرصد'}</span></td>
+        <td><span class="pill ${r.done?'p-ok':'p-new'}">ح${d.daily_period}: ${r.done?'رُصد':'لم يُرصد'}</span>${d.daily_period2&&d.daily_period2!==d.daily_period?` <span class="pill ${r.done2?'p-ok':'p-followup'}">ح${d.daily_period2}: ${r.done2?'رُصد':(r.done?'مبدئي':'لم يُرصد')}</span>`:''}</td>
         <td>${esc(r.teacher||'—')}</td><td>${esc(r.at||'—')}</td><td><b>${r.done||r.students.length?n:'—'}</b></td>
         <td><div class="ab-list">${r.students.length? r.students.map(chip).join('') : (r.done?'<span class="muted">لا يوجد غياب</span>':'<span class="muted">بانتظار رصد معلم الحصة</span>')}</div></td></tr>`; }).join('')}
     </tbody></table></div>`;
@@ -939,7 +939,7 @@ function reportHtml(r){
   const tbl = (head, rows) => `<table class="rpt-t"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${head.length}" style="text-align:center">لا توجد بيانات</td></tr>`}</tbody></table>`;
   if(r.kind==='daily'){
     const byCls = {}; d.forEach(s => (byCls[s.cls] = byCls[s.cls] || []).push(s));
-    body = `<p class="rpt-sum">عدد الغائبين: <b>${d.length}</b>، منهم بعذر: <b>${d.filter(s=>s.excused>0).length}</b>. يُعتمد رصد الحصة ${r.daily_period}.</p>`
+    body = `<p class="rpt-sum">عدد الغائبين: <b>${d.length}</b>، منهم بعذر: <b>${d.filter(s=>s.excused>0).length}</b>. يُحسب الغائب في الحصتين الثانية والثالثة غائبًا لليوم.</p>`
       + tbl(['م','اسم الطالب','رقم الهوية','الفصل','الحالة'], d.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.name)}</td><td>${esc(s.noor||'')}</td><td>${esc(s.cls)}</td><td>${s.excused?'غائب بعذر':'غائب'}</td></tr>`))
       + `<p class="rpt-sum">${Object.entries(byCls).map(([c,a])=>`${esc(c)}: ${a.length}`).join(' · ')}</p>`;
   } else if(r.kind==='absence'){
@@ -1031,6 +1031,7 @@ async function vSettings(){
       <h2>المدرسة والحصص</h2>
       <div class="fg"><div><label class="lb" for="sn">اسم المدرسة</label><input class="f" id="sn" value="${esc(st.school_name)}"></div>
         <div><label class="lb" for="dp">حصة الغياب اليومي</label><input class="f" id="dp" type="number" min="1" max="12" value="${st.daily_period}"></div>
+        <div><label class="lb" for="dp2">الحصة المؤكِّدة للغياب <span class="muted" style="font-weight:400">(فارغ = حصة واحدة)</span></label><input class="f" id="dp2" type="number" min="1" max="12" value="${META.daily_period2??''}"></div>
         <div><label class="lb" for="ds">بداية الدوام (لحساب التأخر)</label><input class="f" id="ds" type="time" value="${st.day_start}"></div></div>
       <div class="tbl" style="border:1px solid var(--line)"><table style="min-width:360px"><thead><tr><th>الحصة</th><th>من</th><th>إلى</th></tr></thead><tbody id="pt">
         ${st.periods.map(p=>`<tr><td>${p.no}</td><td><input class="f" type="time" value="${p.starts}" data-ps="${p.no}"></td><td><input class="f" type="time" value="${p.ends}" data-pe="${p.no}"></td></tr>`).join('')}</tbody></table></div>
@@ -1052,7 +1053,7 @@ async function vSettings(){
   $('#saveR').onclick = async () => { try{ await call('a_report_settings_save',{p_principal:$('#rpr').value,p_agent:$('#rag').value,p_region:$('#rrg').value,p_office:$('#rof').value}); toast('تم الحفظ'); }catch(e){ toast(e.message); } };
   $('#saveS').onclick = async () => {
     const periods = st.periods.map(p=>({no:p.no, starts:document.querySelector(`[data-ps="${p.no}"]`).value, ends:document.querySelector(`[data-pe="${p.no}"]`).value}));
-    try{ await savePeriods(periods); toast('تم الحفظ'); }catch(e){ toast(e.message); }
+    try{ await savePeriods(periods); await call('a_daily_rule_save',{p_period2:$('#dp2').value?+$('#dp2').value:null}); META = await call('t_bootstrap'); toast('تم الحفظ'); }catch(e){ toast(e.message); }
   };
   $('#ttf').onchange = async e => {
     const f = e.target.files[0]; if(!f) return;

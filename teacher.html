@@ -158,9 +158,9 @@ async function renderHome(){
       <div class="card" style="display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <div><small class="muted">الحصة الحالية</small><div style="font-size:18px;font-weight:700">${cur ? 'الحصة '+periodLabel(cur) : 'خارج وقت الحصص'}</div></div>
-          ${cur===B.daily_period ? `<span class="note p" style="padding:6px 10px;border-radius:999px;font-weight:600">تُعتمد للغياب اليومي</span>`:''}
+          ${(cur===B.daily_period||cur===B.daily_period2) ? `<span class="note p" style="padding:6px 10px;border-radius:999px;font-weight:600">تُعتمد للغياب اليومي</span>`:''}
         </div>
-        <div class="note p">الغائب في الحصة ${periodLabel(B.daily_period)} يُسجَّل غائبًا طوال اليوم</div>
+        <div class="note p">${B.daily_period2 && B.daily_period2!==B.daily_period ? `الغائب في الحصتين ${periodLabel(B.daily_period)} و${periodLabel(B.daily_period2)} يُحسب غائبًا طوال اليوم` : `الغائب في الحصة ${periodLabel(B.daily_period)} يُسجَّل غائبًا طوال اليوم`}</div>
       </div>
       <button class="big primary" data-go="absence">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16M9 15l2 2 4-4"/></svg>
@@ -199,7 +199,7 @@ function renderAbsence(){
       <div><label class="lb" for="cls">الفصل</label>
         <select class="f" id="cls"><option value="">اختر الفصل</option>${B.classes.map(c=>`<option value="${c.id}" ${String(c.id)===String(AS.cls)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
       <div><span class="lb">الحصة</span><div class="chips" id="pers">${B.periods.map(p=>`<button class="chip ${p.no===AS.period?'on':''}" data-p="${p.no}" aria-label="الحصة ${periodLabel(p.no)}">${p.no}</button>`).join('')}</div></div>
-      ${AS.period===B.daily_period ? `<div class="note p">رصد هذه الحصة يُعتمد غيابًا لليوم كاملًا</div>`:''}
+      ${(AS.period===B.daily_period||AS.period===B.daily_period2) ? `<div class="note p">رصد هذه الحصة يحدد الغياب اليومي${B.daily_period2&&B.daily_period2!==B.daily_period?' مع الحصة '+periodLabel(AS.period===B.daily_period?B.daily_period2:B.daily_period):''}</div>`:''}
       <div id="stuArea"></div>
     </div>
     <div class="foot" id="foot" style="display:none">
