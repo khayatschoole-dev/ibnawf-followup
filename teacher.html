@@ -104,7 +104,7 @@ async function renderLogin(err){
   try{ list = await rpc('t_teacher_list',{}); }catch(e){ err = err || e.message; }
   const saved = store.get('ibnawf_t_staff');
   $app.innerHTML = `
-    <div class="hero"><div><small>عبدالرحمن بن عوف الابتدائية</small><h1>رصد المعلم</h1><small>غياب الحصص</small></div></div>
+    <div class="hero"><div><small>عبدالرحمن بن عوف الابتدائية</small><h1>رصد المعلم</h1><small>رصد الغياب والبلاغات</small></div></div>
     <div class="body">
       ${err ? `<div class="err">${esc(err)}</div>` : ''}
       <div class="card" style="display:flex;flex-direction:column;gap:14px">
