@@ -39,7 +39,7 @@
   .feed .it{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #EEF1F4}
   .feed .it small{display:block;color:var(--muted);font-size:13px}
   .pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;display:inline-block}
-  .p-a{background:#EEF4FF;color:#2C3E8C}.p-v1{background:#FFF6ED;color:#9C2A10}.p-v2,.p-v3,.p-v4{background:var(--purple-l);color:#075985}
+  .p-a{background:#EEF4FF;color:#2C3E8C}.p-v1{background:#FFF6ED;color:#9C2A10}.p-v2,.p-v3,.p-v4,.p-v5{background:var(--purple-l);color:#075985}
   .p-new{background:#FEE4E2;color:#A01F14}.p-followup{background:#FEF0C7;color:#93370D}.p-closed,.p-ok{background:#ECFDF3;color:#05603A}
   .tbl{background:#fff;border-radius:16px;overflow-x:auto}
   table{width:100%;border-collapse:collapse;min-width:640px}
@@ -241,7 +241,7 @@ function renderLogin(err){
 }
 
 /* ---------- shell ---------- */
-const NAV_ADMIN = [['today','موجز اليوم'],['alerts','التنبيهات'],['board','لوحة التحكم'],['absence','الغياب اليومي'],['violations','المخالفات السلوكية'],['lates','التأخر الصباحي'],['cases','الحالات الصحية والاجتماعية'],['sfile','ملف الطالب'],['add','إضافة سجل'],['students','الطلاب'],['reports','التقارير الرسمية'],['settings','الإعدادات']];
+const NAV_ADMIN = [['today','موجز اليوم'],['alerts','التنبيهات'],['board','لوحة التحكم'],['absence','الغياب اليومي'],['violations','المخالفات السلوكية'],['lates','التأخر الصباحي'],['permits','الاستئذانات'],['cases','الحالات الصحية والاجتماعية'],['sfile','ملف الطالب'],['add','إضافة سجل'],['students','الطلاب'],['reports','التقارير الرسمية'],['settings','الإعدادات']];
 const NAV_COUNSELOR = [['alerts','التنبيهات'],['board','لوحة التحكم']];
 let NAV = NAV_ADMIN, ROLE = 'admin';
 async function start(){
@@ -260,7 +260,7 @@ async function start(){
 function go(v, opts){
   VIEW = v; document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on', b.dataset.nav===v));
   clearInterval(timer); clearInterval(tick);
-  const fn = {alerts:vAlerts, board:vBoard, today:vToday, absence:vAbsence, violations:vViolations, lates:vLates, cases:vCases, add:vAdd, students:vStudents, sfile:vStudentFile, reports:vReports, settings:vSettings}[v];
+  const fn = {alerts:vAlerts, board:vBoard, today:vToday, absence:vAbsence, violations:vViolations, lates:vLates, cases:vCases, add:vAdd, students:vStudents, sfile:vStudentFile, permits:vPermits, reports:vReports, settings:vSettings}[v];
   $('#main').innerHTML = `<div class="center">جارٍ التحميل…</div>`;
   fn(opts||{}).catch(e => { if(e.message!=='—') $('#main').innerHTML = `<div class="err">${esc(e.message)}</div>`; });
   window.scrollTo(0,0);
@@ -583,7 +583,7 @@ async function vViolations(){
       <div class="tools"><button class="btn line" id="csv">تصدير Excel</button><button class="btn purple" data-add>+ تسجيل مخالفة</button></div></div>
     <div class="chips">${[['new','جديدة'],['followup','قيد المتابعة'],['closed','مغلقة'],['','الكل']].map(([k,l])=>`<button class="chip ${String(VF.status||'')===k?'on':''}" data-st="${k}">${l}</button>`).join('')}
       <span style="width:1px;background:#D0D5DD;margin:0 4px"></span>
-      ${[['','كل الدرجات'],['1','الأولى'],['2','الثانية'],['3','الثالثة'],['4','الرابعة']].map(([k,l])=>`<button class="chip ${String(VF.degree||'')===k?'on':''}" data-dg="${k}">${l}</button>`).join('')}</div>
+      ${[['','كل الدرجات'],['1','الأولى'],['2','الثانية'],['3','الثالثة'],['4','الرابعة'],['5','الخامسة']].map(([k,l])=>`<button class="chip ${String(VF.degree||'')===k?'on':''}" data-dg="${k}">${l}</button>`).join('')}</div>
     <div class="side">
       <div class="tbl"><table><thead><tr><th>الطالب</th><th>الفصل</th><th>الدرجة</th><th>المخالفة</th><th>المعلم</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>
         ${list.length? list.map(v=>`<tr class="clk ${v.id===VF.sel?'sel':''}" data-v="${v.id}"><td><b>${esc(v.student)}</b></td><td>${esc(v.cls)}</td>
@@ -664,10 +664,10 @@ async function vAdd(opts){
         <div class="ac-list" id="acl" hidden></div>
         <div class="muted" style="font-size:13px;margin-top:4px" id="sinfo">${ADD.student?esc(ADD.student.cls):''}</div></div>
       ${ADD.kind==='violation'?`<div class="fg">
-          <div><label class="lb" for="vt">المخالفة</label><select class="f" id="vt">${[1,2,3,4].map(g=>{const its=vt.filter(t=>t.degree===g); return its.length?`<optgroup label="الدرجة ${DEG[g]}">${its.map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join('')}</optgroup>`:'';}).join('')}</select></div>
+          <div><label class="lb" for="vt">المخالفة</label><select class="f" id="vt">${[1,2,3,4,5].map(g=>{const its=vt.filter(t=>t.degree===g); return its.length?`<optgroup label="الدرجة ${DEG[g]}">${its.map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join('')}</optgroup>`:'';}).join('')}</select></div>
           <div><label class="lb" for="d">التاريخ</label><input class="f" type="date" id="d" value="${today()}"></div>
           <div><label class="lb" for="pr">الحصة</label><select class="f" id="pr"><option value="">—</option>${META.periods.map(p=>`<option value="${p.no}" ${p.no===META.current_period?'selected':''}>${p.no}</option>`).join('')}</select></div></div>
-          <div class="note">بنود الدرجتين الثالثة والرابعة تُضاف من الإعدادات ← بنود المخالفات</div>`:''}
+          <div class="note">القائمة وفق قواعد السلوك والمواظبة للمرحلة الابتدائية 1447هـ — الدرجات من الأولى إلى الخامسة</div>`:''}
       ${ADD.kind==='absence'?`<div class="fg">
           <div><label class="lb" for="d">التاريخ</label><input class="f" type="date" id="d" value="${today()}"></div>
           <div><label class="lb" for="ex">العذر</label><select class="f" id="ex"><option value="0">بدون عذر</option><option value="1">بعذر</option></select></div></div>
@@ -735,6 +735,79 @@ async function studentModal(id){
   document.body.appendChild(m);
 }
 
+/* ---------- exit permissions (الاستئذانات) ---------- */
+const PM = { from:null, to:null, cls:'' };
+const RELS = ['الأب','الأم','الأخ','الجد','العم','الخال','السائق','أخرى'];
+const REASONS = ['موعد طبي','مرض أو تعب','ظرف عائلي','مراجعة جهة حكومية','سفر'];
+async function vPermits(){
+  PM.from = PM.from || today(); PM.to = PM.to || today();
+  const r = await call('a_permissions',{p_from:PM.from,p_to:PM.to,p_class_id:PM.cls?+PM.cls:null});
+  const rows = r.rows;
+  $('#main').innerHTML = `
+    <div class="head"><div><h1>الاستئذانات</h1><small>خروج الطالب أثناء اليوم الدراسي مع ولي أمره أو من ينوب عنه</small></div>
+      <div class="tools"><button class="btn purple" id="pmAdd">+ تسجيل استئذان</button><button class="btn line" id="pmCsv">Excel</button><button class="btn line" id="pmPrint">تقرير رسمي</button></div></div>
+    <div class="card tools" style="align-items:flex-end">
+      <div><label class="lb" for="pmf">من</label><input class="f" type="date" id="pmf" value="${PM.from}"></div>
+      <div><label class="lb" for="pmt">إلى</label><input class="f" type="date" id="pmt" value="${PM.to}"></div>
+      <div><label class="lb" for="pmc">الفصل</label><select class="f" id="pmc"><option value="">كل الفصول</option>${META.classes.map(c=>`<option value="${c.id}" ${String(c.id)===String(PM.cls)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <span class="card" style="padding:10px 16px;margin-inline-start:auto">عدد الاستئذانات: <b>${rows.length}</b></span>
+    </div>
+    <div class="tbl"><table><thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th><th>المستأذن</th><th>صلة القرابة</th><th>اليوم</th><th>التاريخ</th><th>الوقت</th><th>سبب الاستئذان</th><th>سجّله</th><th></th></tr></thead><tbody>
+      ${rows.length ? rows.map((x,i)=>`<tr><td>${i+1}</td>
+        <td><a href="#" data-stu="${x.student_id}" style="color:inherit;font-weight:600">${esc(x.name)}</a>${x.count_term>=3?` <span class="pill p-followup" title="عدد استئذاناته في آخر 4 أشهر">متكرر ${x.count_term}</span>`:''}</td>
+        <td>${esc(x.cls)}</td><td>${esc(x.guardian)}${x.phone?`<div class="muted" style="font-size:12px" dir="ltr">${esc(HIDE?mask(x.phone):x.phone)}</div>`:''}</td><td>${esc(x.relation)}</td>
+        <td>${dayName(x.date)}</td><td>${greg(x.date)}<div class="muted" style="font-size:12px">${hijri(x.date)}</div></td><td>${esc(x.time||'—')}</td>
+        <td>${esc(x.reason)}${x.note?`<div class="muted" style="font-size:12px">${esc(x.note)}</div>`:''}</td><td class="muted">${esc(x.by||'')}</td>
+        <td><button class="btn sm line" data-pdel="${x.id}">حذف</button></td></tr>`).join('')
+      : `<tr><td colspan="11" class="muted" style="text-align:center">لا توجد استئذانات في هذه الفترة</td></tr>`}
+    </tbody></table></div>`;
+  const reload = () => { PM.from = $('#pmf').value; PM.to = $('#pmt').value; PM.cls = $('#pmc').value; vPermits(); };
+  $('#pmf').onchange = reload; $('#pmt').onchange = reload; $('#pmc').onchange = reload;
+  $('#pmAdd').onclick = () => permitForm();
+  $('#pmCsv').onclick = () => downloadCSV([['م','الطالب','رقم الهوية','الفصل','المستأذن','صلة القرابة','جوال المستأذن','اليوم','التاريخ','الوقت','السبب','ملاحظة','سجّله'],
+    ...rows.map((x,i)=>[i+1,x.name,x.noor,x.cls,x.guardian,x.relation,x.phone,dayName(x.date),x.date,x.time,x.reason,x.note,x.by])], `الاستئذانات-${PM.from}_${PM.to}.csv`);
+  $('#pmPrint').onclick = () => { RPT.kind='permissions'; RPT.from=PM.from; RPT.to=PM.to; RPT.cls=PM.cls; RPT.data=null; go('reports'); };
+  document.querySelectorAll('[data-pdel]').forEach(b=>b.onclick=()=>confirmBox('حذف هذا الاستئذان؟', async()=>{ await call('a_delete_permission',{p_id:+b.dataset.pdel}); toast('تم الحذف'); vPermits(); }));
+  bindStudentLinks();
+}
+function permitForm(preset){
+  const now = new Date(Date.now()+3*3600e3).toISOString().slice(11,16);
+  let stu = preset || null;
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="max-width:600px"><h2>تسجيل استئذان</h2>
+    <div class="ac"><label class="lb" for="pq">الطالب</label><input class="f" id="pq" autocomplete="off" placeholder="اكتب جزءًا من الاسم أو رقم الهوية" value="${esc(stu?stu.name:'')}"><div class="ac-list" id="pql" hidden></div>
+      <div class="muted" style="font-size:13px;margin-top:4px" id="pqi">${stu?esc(stu.cls||''):''}</div></div>
+    <div class="fg">
+      <div><label class="lb" for="pg">اسم المستأذن</label><input class="f" id="pg" maxlength="120" placeholder="الاسم الثلاثي"></div>
+      <div><label class="lb" for="pr">صلة القرابة</label><select class="f" id="pr"><option value="">اختر</option>${RELS.map(x=>`<option>${x}</option>`).join('')}</select></div>
+      <div id="prOtherW" hidden><label class="lb" for="prO">حدد صلة القرابة</label><input class="f" id="prO" maxlength="40"></div>
+      <div><label class="lb" for="pp">جوال المستأذن <span class="muted" style="font-weight:400">(اختياري)</span></label><input class="f" id="pp" inputmode="tel" dir="ltr" maxlength="20"></div>
+      <div><label class="lb" for="pd">التاريخ</label><input class="f" type="date" id="pd" value="${today()}"></div>
+      <div><label class="lb" for="pt">وقت الخروج</label><input class="f" type="time" id="pt" value="${now}"></div>
+    </div>
+    <div><label class="lb" for="prs">سبب الاستئذان</label><input class="f" id="prs" list="prsl" maxlength="300"><datalist id="prsl">${REASONS.map(x=>`<option value="${x}">`).join('')}</datalist>
+      <div class="chips" style="margin-top:6px">${REASONS.map(x=>`<button type="button" class="chip" data-rs="${x}">${x}</button>`).join('')}</div></div>
+    <div><label class="lb" for="pn">ملاحظة <span class="muted" style="font-weight:400">(اختياري)</span></label><input class="f" id="pn" maxlength="300"></div>
+    <div class="note">يُعدّ الطالب «مستأذنًا» في ذلك اليوم: لا يُحسب غائبًا عن الحصص التالية ولا تُطلق له تنبيهات.</div>
+    <div class="tools"><button class="btn teal" data-ok>حفظ</button><button class="btn line" data-x>إلغاء</button></div><div class="err" hidden data-err></div></div>`;
+  document.body.appendChild(m);
+  studentPicker(m.querySelector('#pq'), m.querySelector('#pql'), s => { stu = s; m.querySelector('#pqi').textContent = s.cls; });
+  m.querySelector('#pr').onchange = e => { m.querySelector('#prOtherW').hidden = e.target.value !== 'أخرى'; };
+  m.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{ m.querySelector('#prs').value = b.dataset.rs; });
+  m.onclick = async e => {
+    if(e.target===m || e.target.closest('[data-x]')) return m.remove();
+    if(!e.target.closest('[data-ok]')) return;
+    const err = m.querySelector('[data-err]'); err.hidden = true;
+    let rel = m.querySelector('#pr').value; if(rel==='أخرى') rel = m.querySelector('#prO').value.trim() || '';
+    if(!stu){ err.hidden=false; err.textContent='اختر الطالب من القائمة'; return; }
+    try{
+      await call('a_add_permission',{p_student_id:stu.id,p_date:m.querySelector('#pd').value,p_time:m.querySelector('#pt').value||null,
+        p_guardian:m.querySelector('#pg').value,p_relation:rel,p_phone:m.querySelector('#pp').value,p_reason:m.querySelector('#prs').value,p_note:m.querySelector('#pn').value});
+      m.remove(); toast('تم تسجيل الاستئذان — '+stu.name); if(VIEW==='permits') vPermits(); else if(VIEW==='sfile') vStudentFile();
+    }catch(ex){ err.hidden=false; err.textContent=ex.message; }
+  };
+}
+
 /* ---------- student file ---------- */
 const SF = { id:null, tab:'all' };
 let HIDE = store.get('ibnawf_hide') === '1';
@@ -764,13 +837,14 @@ async function vStudentFile(opts){
     ...f.period_absences.map(p=>({d:p.date, k:'pabs', t:'غائب عن الحصة '+p.period, m:p.by?'رصد: '+p.by:''})),
     ...f.lates.map(l=>({d:l.date, k:'late', t:`تأخر صباحي ${l.minutes} دقيقة`, m:['الحضور '+l.arrival, l.reason, l.by].filter(Boolean).join(' · ')})),
     ...f.violations.map(v=>({d:v.date, k:'v'+v.degree, t:`مخالفة درجة ${DEG[v.degree]||v.degree}: ${v.title}`, m:[v.period?'الحصة '+v.period:'', VST[v.status]||v.status, v.action?'الإجراء: '+v.action:'', v.by].filter(Boolean).join(' · ')})),
+    ...(f.permissions||[]).map(p=>({d:p.date, k:'perm', t:'استئذان'+(p.time?' الساعة '+p.time:''), m:[`المستأذن: ${p.guardian} (${p.relation})`, 'السبب: '+p.reason, p.by].filter(Boolean).join(' · ')})),
     ...f.cases.map(c=>({d:c.date, k:'case', t:(c.type==='health'?'حالة صحية':'حالة اجتماعية'), m:[HIDE?'التفاصيل مخفية':c.description, c.status==='closed'?'مغلقة':''].filter(Boolean).join(' · ')})),
     ...f.alerts.map(a=>({d:a.date, k:'alert', t:(a.kind==='escape'?'بلاغ هروب':'غاب بعد حضوره')+' — الحصة '+a.period, m:[a.by?'أبلغ: '+a.by:'', a.status==='found'?'وُجد':a.status==='not_found'?'لم يُعثر عليه':'مفتوح', a.note].filter(Boolean).join(' · ')}))
   ].sort((a,b)=> a.d<b.d?1:a.d>b.d?-1:0);
-  const TABS = [['all','السجل الكامل',ev.length],['abs','الغياب',f.absences.length],['pabs','غياب الحصص',f.period_absences.length],['late','التأخر',f.lates.length],['vio','المخالفات',f.violations.length],['case','الحالات',f.cases.length],['alert','التنبيهات',f.alerts.length]];
+  const TABS = [['all','السجل الكامل',ev.length],['abs','الغياب',f.absences.length],['pabs','غياب الحصص',f.period_absences.length],['late','التأخر',f.lates.length],['vio','المخالفات',f.violations.length],['permit','الاستئذانات',(f.permissions||[]).length],['case','الحالات',f.cases.length],['alert','التنبيهات',f.alerts.length]];
   const tl = list => list.length ? `<ol class="tl">${list.map(e=>`<li class="tl-${e.k}"><span class="tl-d">${dayName(e.d)}<br>${greg(e.d)}</span><div><b>${esc(e.t)}</b>${e.m?`<small>${esc(e.m)}</small>`:''}</div></li>`).join('')}</ol>` : '<p class="muted" style="text-align:center">لا يوجد</p>';
   const pick = {all:ev, abs:ev.filter(e=>['abs','late','perm'].includes(e.k) && !/تأخر صباحي/.test(e.t)), pabs:ev.filter(e=>e.k==='pabs'), late:ev.filter(e=>/تأخر صباحي/.test(e.t)),
-    vio:ev.filter(e=>/^v\d/.test(e.k)), case:ev.filter(e=>e.k==='case'), alert:ev.filter(e=>e.k==='alert')}[SF.tab] || ev;
+    vio:ev.filter(e=>/^v\d/.test(e.k)), permit:ev.filter(e=>/^استئذان/.test(e.t)), case:ev.filter(e=>e.k==='case'), alert:ev.filter(e=>e.k==='alert')}[SF.tab] || ev;
   $('#main').innerHTML = `
     <div class="head no-print"><div><h1>ملف الطالب</h1><small>كل ما يخص الطالب في مكان واحد</small></div>
       <div class="tools"><button class="btn ${HIDE?'teal':'line'}" id="sfhide" aria-pressed="${HIDE}">${HIDE?'إظهار البيانات':'إخفاء البيانات'}</button><button class="btn line" id="sfnew">طالب آخر</button><button class="btn line" id="sfprint">طباعة السجل الرسمي</button></div></div>
@@ -784,7 +858,7 @@ async function vStudentFile(opts){
           <span><small>جوال ولي الأمر</small><b dir="ltr">${esc(f.phone?(HIDE?mask(f.phone):f.phone):'غير مسجل')}</b>${HIDE?'':'<button class="sf-mini" id="sfph">تعديل</button>'}</span>
         </div>
         <div class="tools">${f.phone&&!HIDE?`<a class="btn sm teal" href="tel:${esc(f.phone)}">اتصال بولي الأمر</a><a class="btn sm line" target="_blank" rel="noopener" href="${waLink(f.phone)}">واتساب</a>`:''}
-          <button class="btn sm line" data-addk="violation">+ مخالفة</button><button class="btn sm line" data-addk="absence">+ غياب</button><button class="btn sm line" data-addk="late">+ تأخر</button><button class="btn sm line" data-addk="case">+ حالة</button></div>
+          <button class="btn sm line" data-addk="violation">+ مخالفة</button><button class="btn sm line" data-addk="absence">+ غياب</button><button class="btn sm line" data-addk="late">+ تأخر</button><button class="btn sm line" data-addk="case">+ حالة</button><button class="btn sm line" id="sfperm">+ استئذان</button></div>
       </div>
     </section>
     <div class="kpis">
@@ -792,6 +866,7 @@ async function vStudentFile(opts){
       <div class="kpi"><span>غياب الحصص</span><b>${f.period_absences.length}</b><small>غياب عن حصص مفردة بعد الحضور</small></div>
       <div class="kpi"><span>التأخر الصباحي</span><b>${f.lates.length}</b><small>${lateMin} دقيقة إجمالًا</small></div>
       <div class="kpi ${openV?'alert':''}"><span>المخالفات السلوكية</span><b>${f.violations.length}</b><small>${byDeg.length?byDeg.map(([g,n])=>`${DEG[g]}: ${n}`).join(' · '):'لا توجد'}${openV?` · ${openV} بلا إغلاق`:''}</small></div>
+      <div class="kpi"><span>الاستئذانات</span><b>${(f.permissions||[]).length}</b><small>${(f.permissions||[])[0]?'آخرها '+greg(f.permissions[0].date):'لا توجد'}</small></div>
       <div class="kpi"><span>الحالات الصحية والاجتماعية</span><b>${f.cases.length}</b><small>${f.cases.filter(c=>c.status!=='closed').length} مفتوحة</small></div>
     </div>
     <div class="chips tabs no-print">${TABS.map(([k,l,n])=>`<button class="chip ${SF.tab===k?'on':''}" data-sft="${k}">${l} <small>(${n})</small></button>`).join('')}</div>
@@ -801,6 +876,7 @@ async function vStudentFile(opts){
   $('#sfprint').onclick = () => { RPT.kind='student'; RPT.student={id:f.id,name:f.name,cls:f.cls}; RPT.from='2020-01-01'; RPT.to=today(); RPT.data=null; go('reports'); };
   document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{ navigator.clipboard?.writeText(b.dataset.copy).then(()=>toast('نُسخ رقم الهوية')).catch(()=>{}); });
   document.querySelectorAll('[data-addk]').forEach(b=>b.onclick=()=>{ ADD.student={id:f.id,name:f.name,cls:f.cls}; go('add',{kind:b.dataset.addk}); });
+  $('#sfperm').onclick = () => permitForm({id:f.id,name:f.name,cls:f.cls});
   $('#sfhide').onclick = () => { HIDE = !HIDE; store.set('ibnawf_hide', HIDE?'1':'0'); vStudentFile(); };
   if($('#sfph')) $('#sfph').onclick = async () => { const v = prompt('جوال ولي الأمر (05xxxxxxxx)', f.phone||''); if(v===null) return;
     try{ await call('a_student_phone',{p_student_id:f.id,p_phone:v}); toast('تم تحديث الرقم'); vStudentFile(); }catch(e){ toast(e.message); } };
@@ -808,7 +884,7 @@ async function vStudentFile(opts){
 
 /* ---------- official reports ---------- */
 const RPT = { kind:'daily', from:null, to:null, cls:'', student:null, data:null };
-const RKINDS = [['daily','الغياب اليومي'],['absence','الغياب خلال فترة'],['late','التأخر الصباحي'],['violations','المخالفات السلوكية'],['student','سجل طالب']];
+const RKINDS = [['daily','الغياب اليومي'],['absence','الغياب خلال فترة'],['late','التأخر الصباحي'],['violations','المخالفات السلوكية'],['permissions','الاستئذانات'],['student','سجل طالب']];
 const hijri = d => { try{ return new Date(d+'T12:00:00').toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'}); }catch(e){ return ''; } };
 const greg = d => { try{ return new Date(d+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'numeric',year:'numeric'}); }catch(e){ return d; } };
 const dayName = d => { try{ return new Date(d+'T12:00:00').toLocaleDateString('ar-SA',{weekday:'long'}); }catch(e){ return ''; } };
@@ -842,7 +918,7 @@ async function vReports(){
   $('#rprint').onclick = () => window.print();
   $('#rcsv').onclick = () => reportCSV(RPT.data);
 }
-function rptTitle(r){ return {daily:'كشف الغياب اليومي', absence:'تقرير غياب الطلاب', late:'تقرير التأخر الصباحي', violations:'تقرير المخالفات السلوكية', student:'السجل السلوكي والمواظبة للطالب'}[r.kind]; }
+function rptTitle(r){ return {daily:'كشف الغياب اليومي', absence:'تقرير غياب الطلاب', late:'تقرير التأخر الصباحي', violations:'تقرير المخالفات السلوكية', permissions:'تقرير استئذانات الطلاب', student:'السجل السلوكي والمواظبة للطالب'}[r.kind]; }
 function rptHead(r){
   const m = r.meta, period = r.kind==='daily' ? `يوم ${dayName(r.from)} ${hijri(r.from)} الموافق ${greg(r.from)}م`
     : `من ${hijri(r.from)} (${greg(r.from)}م) إلى ${hijri(r.to)} (${greg(r.to)}م)`;
@@ -880,6 +956,9 @@ function reportHtml(r){
     const byDeg = [1,2,3,4,5].map(g=>[g, d.filter(v=>v.degree===g).length]).filter(x=>x[1]);
     body = `<p class="rpt-sum">عدد المخالفات: <b>${d.length}</b>${byDeg.length?' · '+byDeg.map(([g,n])=>`الدرجة ${DEG[g]||g}: ${n}`).join(' · '):''}</p>`
       + tbl(['م','التاريخ','اسم الطالب','الفصل','الدرجة','المخالفة','الإجراء المتخذ','الحالة'], d.map((v,i)=>`<tr><td>${i+1}</td><td>${greg(v.date)}</td><td>${esc(v.name)}</td><td>${esc(v.cls)}</td><td>${DEG[v.degree]||v.degree}</td><td>${esc(v.title)}</td><td>${esc(v.action||'')}</td><td>${VST[v.status]||esc(v.status)}</td></tr>`));
+  } else if(r.kind==='permissions'){
+    body = `<p class="rpt-sum">عدد الاستئذانات: <b>${d.length}</b></p>`
+      + tbl(['م','اسم الطالب','الفصل','المستأذن','صلة القرابة','اليوم','التاريخ','الوقت','سبب الاستئذان'], d.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.name)}</td><td>${esc(x.cls)}</td><td>${esc(x.guardian)}</td><td>${esc(x.relation)}</td><td>${dayName(x.date)}</td><td>${greg(x.date)}</td><td>${esc(x.time||'')}</td><td>${esc(x.reason)}</td></tr>`));
   } else if(r.kind==='student'){
     const s = d.student, AS = {excused:'بعذر', permission:'مستأذن', late:'متأخر'};
     body = `<table class="rpt-t rpt-info"><tr><th>اسم الطالب</th><td>${esc(s.name)}</td><th>رقم الهوية</th><td>${esc(s.noor||'')}</td></tr><tr><th>الفصل</th><td>${esc(s.cls)}</td><th>جوال ولي الأمر</th><td>${esc(s.phone||'')}</td></tr></table>
@@ -897,6 +976,7 @@ function reportCSV(r){
   if(r.kind==='daily') return downloadCSV([['م','الطالب','رقم الهوية','الفصل','الحالة'], ...d.map((s,i)=>[i+1,s.name,s.noor,s.cls,s.excused?'بعذر':'غائب'])], n+'.csv');
   if(r.kind==='absence') return downloadCSV([['م','الطالب','رقم الهوية','الفصل','بدون عذر','بعذر','المجموع','التواريخ'], ...d.map((s,i)=>[i+1,s.name,s.noor,s.cls,s.absent,s.excused,s.absent+s.excused,s.dates])], n+'.csv');
   if(r.kind==='late') return downloadCSV([['م','التاريخ','الطالب','الفصل','وقت الحضور','الدقائق','السبب'], ...d.map((x,i)=>[i+1,x.date,x.name,x.cls,x.arrival,x.minutes,x.reason])], n+'.csv');
+  if(r.kind==='permissions') return downloadCSV([['م','الطالب','الفصل','المستأذن','صلة القرابة','اليوم','التاريخ','الوقت','السبب'], ...d.map((x,i)=>[i+1,x.name,x.cls,x.guardian,x.relation,dayName(x.date),x.date,x.time,x.reason])], n+'.csv');
   if(r.kind==='violations') return downloadCSV([['م','التاريخ','الطالب','الفصل','الدرجة','المخالفة','الإجراء','الحالة'], ...d.map((v,i)=>[i+1,v.date,v.name,v.cls,v.degree,v.title,v.action,VST[v.status]||v.status])], n+'.csv');
   const s = d.student; const L = [['الطالب',s.name,'الفصل',s.cls],[],['الغياب'],['التاريخ','الحالة','ملاحظة'],...d.absences.map(a=>[a.date,a.status||'غائب',a.note]),[],['التأخر'],['التاريخ','الوقت','الدقائق'],...d.lates.map(l=>[l.date,l.arrival,l.minutes]),[],['المخالفات'],['التاريخ','الدرجة','المخالفة','الإجراء'],...d.violations.map(v=>[v.date,v.degree,v.title,v.action])];
   downloadCSV(L, n+'.csv');
@@ -1024,7 +1104,7 @@ function userForm(u, role){
 }
 function vtForm(v){
   formModal(v?'تعديل بند':'إضافة بند مخالفة', `
-    <div><label class="lb" for="vd">الدرجة</label><select class="f" id="vd">${[1,2,3,4].map(g=>`<option value="${g}" ${v&&v.degree===g?'selected':''}>${DEG[g]}</option>`).join('')}</select></div>
+    <div><label class="lb" for="vd">الدرجة</label><select class="f" id="vd">${[1,2,3,4,5].map(g=>`<option value="${g}" ${v&&v.degree===g?'selected':''}>${DEG[g]}</option>`).join('')}</select></div>
     <div><label class="lb" for="vtt">نص البند</label><input class="f" id="vtt" value="${esc(v?v.title:'')}"></div>
     <div><label class="lb" for="va">الحالة</label><select class="f" id="va"><option value="1">مفعّل</option><option value="0" ${v&&!v.active?'selected':''}>معطّل</option></select></div>`,
     async m => { await call('a_vtype_save',{p_id:v?v.id:null,p_degree:+m.querySelector('#vd').value,p_title:m.querySelector('#vtt').value,p_active:m.querySelector('#va').value==='1'}); META = await call('t_bootstrap'); });
