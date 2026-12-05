@@ -73,6 +73,18 @@
   .ac-list button:hover{background:#F9FAFB}
   .modal{position:fixed;inset:0;background:rgba(20,32,43,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
   .modal .box{background:#fff;border-radius:18px;padding:22px;width:100%;max-width:560px;max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+  .now{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .nc{border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:13px;border:1px solid var(--line);background:#fff}
+  .nc b{font-size:17px}.nc small{color:var(--muted)}.nc em{font-style:normal;font-weight:700;font-size:12px;margin-top:4px}
+  .nc.ok{background:#ECFDF3;border-color:#ABEFC6}.nc.ok em{color:#05603A}
+  .nc.no{background:var(--red-l);border:1.5px solid #F04438}.nc.no em{color:#A01F14}
+  .nc.free,.nc.wait{background:#F9FAFB}
+  table.mx{min-width:900px} table.mx td.m{font-size:12px;padding:8px;min-width:96px}
+  table.mx td.m b{display:block;font-size:12px;font-weight:600}table.mx td.m small{display:block;color:var(--muted);font-size:11px}
+  table.mx td.m i{display:block;font-style:normal;font-weight:700;font-size:11px;margin-top:3px}
+  table.mx td.ok{background:#F0FDF4}table.mx td.ok i{color:#05603A}
+  table.mx td.no{background:#FEF3F2}table.mx td.no i{color:#A01F14}
+  table.mx .cur{outline:2px solid var(--teal);outline-offset:-2px}
   @media print{nav,.tools,.no-print{display:none!important} main{padding:0}}
 </style>
 </head>
@@ -87,7 +99,7 @@ const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 const STATUS = {new:'جديدة', followup:'قيد المتابعة', closed:'مغلقة'};
 const DEG = {1:'الأولى',2:'الثانية',3:'الثالثة',4:'الرابعة'};
 let TOKEN = store.get('ibnawf_a_token'), ME = store.get('ibnawf_a_name') || '';
-let VIEW = 'today', DATE = null, META = null, timer = null;
+let VIEW = 'board', DATE = null, META = null, timer = null;
 
 async function rpc(fn, args){
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {method:'POST', headers:{'apikey':SB_KEY,'Content-Type':'application/json'}, body:JSON.stringify(args||{})});
@@ -108,21 +120,20 @@ function renderLogin(err){
   $app.innerHTML = `<div class="login">
     <div><div class="muted" style="font-size:13px">عبدالرحمن بن عوف الابتدائية</div><h1 style="margin:2px 0 0;font-size:22px">نظام المتابعة — الوكيل</h1></div>
     ${err?`<div class="err">${esc(err)}</div>`:''}
-    <div><label class="lb" for="ph">رقم الجوال</label><input class="f" id="ph" inputmode="tel" value="${esc(store.get('ibnawf_a_phone')||'')}"></div>
-    <div><label class="lb" for="pin">رمز الدخول</label><input class="f" id="pin" type="password" inputmode="numeric"></div>
+    <div><label class="lb" for="un">اسم المستخدم</label><input class="f" id="un" autocomplete="username" dir="ltr" value="${esc(store.get('ibnawf_a_user')||'')}"></div>
+    <div><label class="lb" for="pin">كلمة المرور</label><input class="f" id="pin" type="password" autocomplete="current-password"></div>
     <button class="btn teal" id="go">دخول</button></div>`;
   const go = async () => {
-    const ph = document.getElementById('ph').value.trim(), pin = document.getElementById('pin').value.trim(); if(!ph||!pin) return;
-    try{ const r = await rpc('login',{p_phone:ph,p_pin:pin}); if(!r.ok) return renderLogin(r.error);
-      if(r.role!=='admin'){ rpc('logout',{p_token:r.token}); return renderLogin('هذا الحساب ليس حساب وكيل'); }
-      TOKEN=r.token; ME=r.name; store.set('ibnawf_a_token',TOKEN); store.set('ibnawf_a_name',ME); store.set('ibnawf_a_phone',ph); start();
+    const un = document.getElementById('un').value.trim(), pin = document.getElementById('pin').value.trim(); if(!un||!pin) return;
+    try{ const r = await rpc('login_admin',{p_username:un,p_password:pin}); if(!r.ok) return renderLogin(r.error);
+      TOKEN=r.token; ME=r.name; store.set('ibnawf_a_token',TOKEN); store.set('ibnawf_a_name',ME); store.set('ibnawf_a_user',un); start();
     }catch(e){ renderLogin(e.message); }
   };
   document.getElementById('go').onclick = go; document.getElementById('pin').onkeydown = e => { if(e.key==='Enter') go(); };
 }
 
 /* ---------- shell ---------- */
-const NAV = [['today','لوحة اليوم'],['absence','الغياب اليومي'],['violations','المخالفات السلوكية'],['lates','التأخر الصباحي'],['cases','الحالات الصحية والاجتماعية'],['add','إضافة سجل'],['students','الطلاب'],['settings','الإعدادات']];
+const NAV = [['board','لوحة التحكم'],['today','لوحة اليوم'],['absence','الغياب اليومي'],['violations','المخالفات السلوكية'],['lates','التأخر الصباحي'],['cases','الحالات الصحية والاجتماعية'],['add','إضافة سجل'],['students','الطلاب'],['settings','الإعدادات']];
 async function start(){
   try{ META = await call('t_bootstrap'); }catch(e){ if(e.message!=='—') $app.innerHTML=`<div class="err">${esc(e.message)}</div>`; return; }
   $app.innerHTML = `<div class="shell"><nav><div class="sch">${esc(META.school)}</div><div class="ttl">نظام المتابعة</div>
@@ -136,7 +147,7 @@ async function start(){
 function go(v, opts){
   VIEW = v; document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on', b.dataset.nav===v));
   clearInterval(timer);
-  const fn = {today:vToday, absence:vAbsence, violations:vViolations, lates:vLates, cases:vCases, add:vAdd, students:vStudents, settings:vSettings}[v];
+  const fn = {board:vBoard, today:vToday, absence:vAbsence, violations:vViolations, lates:vLates, cases:vCases, add:vAdd, students:vStudents, settings:vSettings}[v];
   $('#main').innerHTML = `<div class="center">جارٍ التحميل…</div>`;
   fn(opts||{}).catch(e => { if(e.message!=='—') $('#main').innerHTML = `<div class="err">${esc(e.message)}</div>`; });
   window.scrollTo(0,0);
@@ -145,6 +156,45 @@ const $ = s => document.querySelector(s);
 const dateTool = () => `<input type="date" class="f" style="width:auto" id="dt" value="${DATE||today()}" aria-label="التاريخ">`;
 function bindDate(){ const d = $('#dt'); if(d) d.onchange = () => { DATE = d.value === today() ? null : d.value; go(VIEW); }; }
 function setBadge(n){ const b = $('#b-violations'); if(b) b.innerHTML = n ? `<span class="badge">${n}</span>` : ''; }
+
+/* ---------- live board ---------- */
+async function vBoard(){
+  const d = await call('a_board');
+  const cur = d.current_period, P = d.periods.map(p=>p.no);
+  const per = n => d.periods.find(p=>p.no===n) || {};
+  const recAt = (c, n) => (c.submissions||[]).find(s=>s.period===n);
+  const lesAt = (c, n) => (c.lessons||[]).find(l=>l.period===n);
+  const show = cur || d.next_period;
+  const isPast = n => cur ? n < cur : (d.next_period ? n < d.next_period : true);
+  const rec = cur ? d.classes.filter(c=>recAt(c,cur)).length : 0;
+  const withLesson = cur ? d.classes.filter(c=>!d.has_timetable || lesAt(c,cur)).length : 0;
+  const lateCells = [];
+  d.classes.forEach(c => P.filter(n=>isPast(n) || n===cur).forEach(n => { if((!d.has_timetable || lesAt(c,n)) && !recAt(c,n) && n!==cur) lateCells.push(c.name+' ح'+n); }));
+  $('#main').innerHTML = `
+    <div class="head"><div><h1>لوحة التحكم</h1><small>${esc(fmtDate(d.date))} · الساعة ${esc(d.now)} · تتحدّث كل دقيقة</small></div>
+      <div class="tools"><button class="btn line" id="rf">تحديث</button></div></div>
+    ${d.has_timetable ? '' : `<div class="note">لم يُستورد الجدول المدرسي بعد — تظهر حالة الرصد فقط. استورده من <a href="#" data-nav-go="settings">الإعدادات</a>.</div>`}
+    <div class="kpis">
+      <div class="kpi"><span>الحصة الحالية</span><b>${cur ? 'الحصة '+cur : '—'}</b><small>${cur ? esc(per(cur).starts+' – '+per(cur).ends) : (d.next_period ? 'التالية: الحصة '+d.next_period+' الساعة '+esc(per(d.next_period).starts) : 'انتهى اليوم الدراسي')}</small></div>
+      <div class="kpi ${cur && rec<withLesson?'alert':''}"><span>رُصد غيابها في هذه الحصة</span><b>${cur ? rec+' <small style="font-size:15px">من '+withLesson+'</small>' : '—'}</b><small>${cur ? (withLesson-rec)+' فصل لم يُرصد بعد' : 'خارج وقت الحصص'}</small></div>
+      <div class="kpi ${lateCells.length?'alert':''}"><span>حصص سابقة لم تُرصد</span><b>${lateCells.length}</b><small>${lateCells.length ? esc(lateCells.slice(0,8).join(' · '))+(lateCells.length>8?' …':'') : 'لا يوجد'}</small></div>
+    </div>
+    ${show ? `<section class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="head"><h2>${cur ? 'الآن — الحصة '+cur : 'الحصة القادمة — '+show}</h2><span class="muted" style="font-size:13px">أحمر = لم يُرصد · أخضر = رُصد</span></div>
+      <div class="now">${d.classes.map(c => { const l = lesAt(c, show), r = recAt(c, show);
+        const st = !cur ? 'wait' : r ? 'ok' : (d.has_timetable && !l ? 'free' : 'no');
+        return `<div class="nc ${st}"><b>${esc(c.name)}</b>${l ? `<span>${esc(l.teacher||'—')}</span><small>${esc(l.subject||'')}</small>` : (d.has_timetable ? '<small>لا توجد حصة</small>' : '')}
+          <em>${st==='ok' ? (r.absent ? r.absent+' غائب' : 'لا غياب') : st==='no' ? 'لم يُرصد' : st==='free' ? '' : 'لم تبدأ'}</em></div>`; }).join('')}</div>
+    </section>` : ''}
+    <section class="tbl"><table class="mx"><thead><tr><th>الفصل</th>${P.map(n=>`<th class="${n===cur?'cur':''}">ح${n}<br><small>${esc(per(n).starts)}</small></th>`).join('')}</tr></thead><tbody>
+      ${d.classes.map(c=>`<tr><td><b>${esc(c.name)}</b></td>${P.map(n=>{ const l = lesAt(c,n), r = recAt(c,n);
+        const st = r ? 'ok' : (d.has_timetable && !l) ? 'free' : (isPast(n) || n===cur) ? 'no' : 'wait';
+        return `<td class="m ${st} ${n===cur?'cur':''}">${l ? `<b>${esc(l.teacher||'—')}</b><small>${esc(l.subject||'')}</small>` : ''}<i>${r ? (r.absent ? r.absent+' غائب' : '✓') : st==='no' ? 'لم يُرصد' : ''}</i></td>`; }).join('')}</tr>`).join('')}
+    </tbody></table></section>`;
+  $('#rf').onclick = () => go('board');
+  document.querySelectorAll('[data-nav-go]').forEach(b=>b.onclick=e=>{ e.preventDefault(); go(b.dataset.navGo); });
+  timer = setInterval(() => { if(VIEW==='board' && !document.querySelector('.modal')) vBoard().catch(()=>{}); }, 60000);
+}
 
 /* ---------- today ---------- */
 async function vToday(){
@@ -369,19 +419,39 @@ async function studentModal(id){
 }
 
 /* ---------- settings ---------- */
+let TT = null;
 async function vSettings(){
-  const [staff, vts, st] = await Promise.all([call('a_list',{p_kind:'staff'}), call('a_list',{p_kind:'vtypes'}), call('a_list',{p_kind:'settings'})]);
+  const [staff, vts, st] = await Promise.all([call('a_staff_list'), call('a_list',{p_kind:'vtypes'}), call('a_list',{p_kind:'settings'})]);
+  const teachers = staff.filter(u=>u.role==='teacher'), admins = staff.filter(u=>u.role==='admin');
   $('#main').innerHTML = `
-    <div class="head"><div><h1>الإعدادات</h1><small>المستخدمون، بنود المخالفات، الحصص</small></div></div>
+    <div class="head"><div><h1>الإعدادات</h1><small>الجدول المدرسي، المعلمون، كلمة المرور، الحصص</small></div></div>
     <section class="card" style="display:flex;flex-direction:column;gap:12px">
-      <div class="head"><h2>المستخدمون</h2><button class="btn purple sm" id="addU">+ إضافة معلم</button></div>
-      <div class="tbl" style="border:1px solid var(--line)"><table><thead><tr><th>الاسم</th><th>الجوال</th><th>الصلاحية</th><th>الحالة</th><th></th></tr></thead><tbody>
-        ${staff.map((u,i)=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.phone)}</td><td>${u.role==='admin'?'وكيل':'معلم'}</td><td>${u.active?'<span class="pill p-ok">نشط</span>':'<span class="pill p-new">موقوف</span>'}</td>
-          <td><button class="btn line sm" data-u="${i}">تعديل</button></td></tr>`).join('')}</tbody></table></div>
+      <h2>الجدول المدرسي والمعلمون</h2>
+      <div class="note">صدّر الجدول من برنامج aSc بصيغة XML ثم اختر الملف هنا مباشرة من جهازك. يُقرأ الملف داخل المتصفح بترميزه الأصلي فتبقى الأسماء العربية سليمة. المعلمون الجدد يُضافون تلقائيًا.</div>
+      <div class="tools"><input type="file" id="ttf" accept=".xml,text/xml" class="f" style="width:auto"></div>
+      <div id="ttp"></div>
+    </section>
+    <section class="card" style="display:flex;flex-direction:column;gap:12px">
+      <h2>كلمة مرور المعلمين الموحّدة</h2>
+      <div class="muted" style="font-size:14px">يختار المعلم اسمه ويكتب هذه الكلمة مرة واحدة، ويبقى الجهاز مسجّلًا سنة كاملة.</div>
+      <div class="fg"><div><label class="lb" for="tpw">كلمة مرور جديدة</label><input class="f" id="tpw" autocomplete="new-password"></div>
+        <div><label class="lb" for="tlo">الأجهزة المسجّلة</label><select class="f" id="tlo"><option value="0">تبقى مسجّلة</option><option value="1">تسجيل خروج جميع المعلمين</option></select></div></div>
+      <div><button class="btn teal" id="saveTP">حفظ كلمة المرور</button></div>
+    </section>
+    <section class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="head"><h2>المعلمون (${teachers.length})</h2><button class="btn purple sm" id="addU">+ إضافة معلم</button></div>
+      <div class="tbl" style="border:1px solid var(--line)"><table><thead><tr><th>الاسم</th><th>حصص بالجدول</th><th>أجهزة مسجّلة</th><th>الحالة</th><th></th></tr></thead><tbody>
+        ${teachers.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${u.lessons}</td><td>${u.sessions}</td><td>${u.active?'<span class="pill p-ok">نشط</span>':'<span class="pill p-new">موقوف</span>'}</td>
+          <td style="white-space:nowrap"><button class="btn line sm" data-u="${u.id}">تعديل</button> ${u.sessions?`<button class="btn line sm" data-lo="${u.id}">خروج الأجهزة</button>`:''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">لا يوجد معلمون — استورد الجدول</td></tr>'}</tbody></table></div>
+    </section>
+    <section class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="head"><h2>حسابات الوكيل</h2><button class="btn purple sm" id="addA">+ إضافة وكيل</button></div>
+      <div class="tbl" style="border:1px solid var(--line)"><table style="min-width:420px"><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الحالة</th><th></th></tr></thead><tbody>
+        ${admins.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td dir="ltr" style="text-align:right">${esc(u.username||'')}</td><td>${u.active?'<span class="pill p-ok">نشط</span>':'<span class="pill p-new">موقوف</span>'}</td><td><button class="btn line sm" data-u="${u.id}">تعديل</button></td></tr>`).join('')}</tbody></table></div>
     </section>
     <section class="card" style="display:flex;flex-direction:column;gap:12px">
       <div class="head"><h2>بنود المخالفات</h2><button class="btn purple sm" id="addV">+ إضافة بند</button></div>
-      <div class="note">المعلم يرى بنود الدرجتين الأولى والثانية فقط. راجع البنود مع لائحة السلوك والمواظبة المعتمدة للمرحلة الابتدائية.</div>
+      <div class="note">يسجّل المخالفات الوكيل فقط. راجع البنود مع لائحة السلوك والمواظبة المعتمدة للمرحلة الابتدائية.</div>
       <div class="tbl" style="border:1px solid var(--line)"><table><thead><tr><th>الدرجة</th><th>البند</th><th>الحالة</th><th></th></tr></thead><tbody>
         ${vts.map((v,i)=>`<tr><td><span class="pill p-v${v.degree}">${DEG[v.degree]}</span></td><td>${esc(v.title)}</td><td>${v.active?'مفعّل':'<span class="muted">معطّل</span>'}</td><td><button class="btn line sm" data-vt="${i}">تعديل</button></td></tr>`).join('')}</tbody></table></div>
     </section>
@@ -394,13 +464,41 @@ async function vSettings(){
         ${st.periods.map(p=>`<tr><td>${p.no}</td><td><input class="f" type="time" value="${p.starts}" data-ps="${p.no}"></td><td><input class="f" type="time" value="${p.ends}" data-pe="${p.no}"></td></tr>`).join('')}</tbody></table></div>
       <div><button class="btn teal" id="saveS">حفظ الإعدادات</button></div>
     </section>`;
-  $('#addU').onclick = () => userForm(null);
-  document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>userForm(staff[+b.dataset.u]));
+  const byId = id => staff.find(u=>u.id===id);
+  $('#addU').onclick = () => userForm(null, 'teacher');
+  $('#addA').onclick = () => userForm(null, 'admin');
+  document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>userForm(byId(b.dataset.u)));
+  document.querySelectorAll('[data-lo]').forEach(b=>b.onclick=()=>confirmBox(`تسجيل خروج أجهزة «${byId(b.dataset.lo).name}»؟ سيُطلب منه الدخول من جديد.`, async()=>{ await call('a_logout_staff',{p_id:b.dataset.lo}); toast('تم'); vSettings(); }));
   $('#addV').onclick = () => vtForm(null);
   document.querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>vtForm(vts[+b.dataset.vt]));
+  $('#saveTP').onclick = async () => { try{ await call('a_set_teacher_password',{p_password:$('#tpw').value,p_logout_all:$('#tlo').value==='1'}); $('#tpw').value=''; toast('تم حفظ كلمة المرور'); vSettings(); }catch(e){ toast(e.message); } };
+  const savePeriods = async periods => { await call('a_settings_save',{p_school_name:$('#sn').value,p_daily_period:+$('#dp').value,p_day_start:$('#ds').value,p_periods:periods}); META = await call('t_bootstrap'); };
   $('#saveS').onclick = async () => {
     const periods = st.periods.map(p=>({no:p.no, starts:document.querySelector(`[data-ps="${p.no}"]`).value, ends:document.querySelector(`[data-pe="${p.no}"]`).value}));
-    try{ await call('a_settings_save',{p_school_name:$('#sn').value,p_daily_period:+$('#dp').value,p_day_start:$('#ds').value,p_periods:periods}); META = await call('t_bootstrap'); toast('تم الحفظ'); }catch(e){ toast(e.message); }
+    try{ await savePeriods(periods); toast('تم الحفظ'); }catch(e){ toast(e.message); }
+  };
+  $('#ttf').onchange = async e => {
+    const f = e.target.files[0]; if(!f) return;
+    const box = $('#ttp');
+    try{ TT = parseAsc(decodeXml(new Uint8Array(await f.arrayBuffer()))); }catch(err){ box.innerHTML = `<div class="err">${esc(err.message)}</div>`; return; }
+    const known = new Set(META.classes.map(c=>c.name)), unk = [...new Set(TT.classes)].filter(c=>!known.has(c));
+    const days = [...new Set(TT.rows.map(r=>r.day))].sort();
+    box.innerHTML = `
+      ${TT.bad ? `<div class="err">الأسماء العربية في هذا الملف تالفة (${TT.bad} من ${TT.total}). صدّر الملف من aSc من جديد واختره مباشرة من جهازك دون إرساله عبر تطبيق آخر.</div>` : ''}
+      <div class="kpis">
+        <div class="kpi"><span>المعلمون</span><b>${TT.teachers.length}</b></div>
+        <div class="kpi"><span>المواد</span><b>${TT.subjects.length}</b></div>
+        <div class="kpi"><span>حصص الأسبوع</span><b>${TT.rows.length}</b><small>أيام ${days.join('، ')} (1 = الأحد)</small></div>
+      </div>
+      ${unk.length ? `<div class="note">فصول في الملف غير موجودة في النظام وستُتجاهل: ${esc(unk.join('، '))}</div>` : ''}
+      <div class="muted" style="font-size:13px">المعلمون: ${esc(TT.teachers.join('، '))}</div>
+      ${TT.periods.length ? `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ttper"> اعتماد أوقات الحصص من الملف (${esc(TT.periods.map(p=>p.no+': '+p.starts).join(' · '))})</label>` : ''}
+      <div><button class="btn teal" id="ttgo" ${TT.bad?'disabled':''}>استيراد الجدول</button></div>`;
+    const g = $('#ttgo'); if(g) g.onclick = () => confirmBox('سيُستبدل الجدول الحالي بالكامل بهذا الملف. متابعة؟', async () => {
+      const r = await call('a_timetable_import',{p_rows:TT.rows});
+      if($('#ttper') && $('#ttper').checked) await savePeriods(TT.periods);
+      META = await call('t_bootstrap'); toast(`تم استيراد ${r.rows} حصة`); vSettings();
+    });
   };
 }
 function formModal(title, html, onSave){
@@ -410,15 +508,16 @@ function formModal(title, html, onSave){
     if(e.target.closest('[data-ok]')){ try{ await onSave(m); m.remove(); vSettings(); toast('تم الحفظ'); }catch(err){ const x = m.querySelector('[data-err]'); x.hidden=false; x.textContent=err.message; } } };
   document.body.appendChild(m); return m;
 }
-function userForm(u){
-  formModal(u?'تعديل مستخدم':'إضافة معلم', `
-    <div><label class="lb" for="un">الاسم</label><input class="f" id="un" value="${esc(u?u.name:'')}"></div>
-    <div><label class="lb" for="up">رقم الجوال</label><input class="f" id="up" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(u?u.phone:'')}"></div>
-    <div class="fg"><div><label class="lb" for="ur">الصلاحية</label><select class="f" id="ur"><option value="teacher">معلم</option><option value="admin" ${u&&u.role==='admin'?'selected':''}>وكيل</option></select></div>
-      <div><label class="lb" for="ua">الحالة</label><select class="f" id="ua"><option value="1">نشط</option><option value="0" ${u&&!u.active?'selected':''}>موقوف</option></select></div></div>
-    <div><label class="lb" for="upin">${u?'رمز دخول جديد (اتركه فارغًا لعدم التغيير)':'رمز الدخول (4–8 أرقام)'}</label><input class="f" id="upin" inputmode="numeric" maxlength="8"></div>`,
-    async m => { const pin = m.querySelector('#upin').value.trim();
-      await call('a_staff_save',{p_id:u?u.id:null,p_name:m.querySelector('#un').value,p_phone:m.querySelector('#up').value,p_role:m.querySelector('#ur').value,p_pin:pin||null,p_active:m.querySelector('#ua').value==='1'}); });
+function userForm(u, role){
+  role = u ? u.role : role;
+  const adm = role==='admin';
+  formModal(u ? 'تعديل '+(adm?'حساب وكيل':'معلم') : (adm?'إضافة وكيل':'إضافة معلم'), `
+    <div><label class="lb" for="un2">الاسم</label><input class="f" id="un2" value="${esc(u?u.name:'')}"></div>
+    ${adm ? `<div><label class="lb" for="uu">اسم المستخدم</label><input class="f" id="uu" dir="ltr" value="${esc(u?u.username||'':'')}"></div>
+    <div><label class="lb" for="upin">${u?'كلمة مرور جديدة (اتركها فارغة لعدم التغيير)':'كلمة المرور'}</label><input class="f" id="upin" type="password" autocomplete="new-password"></div>` : `<div class="muted" style="font-size:13px">يدخل المعلم بكلمة المرور الموحّدة.</div>`}
+    <div><label class="lb" for="ua">الحالة</label><select class="f" id="ua"><option value="1">نشط</option><option value="0" ${u&&!u.active?'selected':''}>موقوف</option></select></div>`,
+    async m => { const pin = adm ? m.querySelector('#upin').value.trim() : '';
+      await call('a_staff_save',{p_id:u?u.id:null,p_name:m.querySelector('#un2').value,p_role:role,p_username:adm?m.querySelector('#uu').value:null,p_password:pin||null,p_active:m.querySelector('#ua').value==='1'}); });
 }
 function vtForm(v){
   formModal(v?'تعديل بند':'إضافة بند مخالفة', `
@@ -433,6 +532,43 @@ function confirmBox(text, onOk){
   m.onclick = async e => { if(e.target===m || e.target.closest('[data-x]')) return m.remove(); if(e.target.closest('[data-ok]')){ m.remove(); try{ await onOk(); }catch(err){ toast(err.message); } } };
   document.body.appendChild(m);
 }
+/* parse aSc timetable XML (native export or "Oman XML") — tolerant regex parser */
+function parseAsc(text){
+  const ents = s => s.replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+  const all = tag => [...text.matchAll(new RegExp('<'+tag+'\\s([^>]*?)/?>','g'))].map(m => {
+    const o = {}; for(const a of m[1].matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)){ if(!(a[1] in o)) o[a[1]] = ents(a[2]); } return o; });
+  const T = {}, S = {}, C = {}, L = {};
+  all('teacher').forEach(e => T[e.id] = (e.name || ((e.firstname||'')+' '+(e.lastname||''))).trim());
+  all('subject').forEach(e => S[e.id] = (e.name||'').trim());
+  const clsName = n => { const m = /^\s*(\d+)\s*[-\/]\s*(\d+)\s*$/.exec(n||''); return m ? `${m[2]}/${m[1]}` : (n||'').trim(); };
+  all('class').forEach(e => C[e.id] = clsName(e.name));
+  const ids = v => (v||'').split(',').map(x=>x.trim()).filter(Boolean);
+  all('lesson').forEach(e => L[e.id] = { classes: ids(e.classids), teacher: ids(e.teacherids||e.teacherid)[0], subject: e.subjectid });
+  const rows = [], seen = new Set();
+  all('card').forEach(e => {
+    const lz = L[e.lessonid] || {};
+    const period = +e.period; if(!period) return;
+    let days = [];
+    if(e.day) days = [+e.day];
+    else if(e.days) days = [...e.days].map((c,i)=>c==='1'?i+1:0).filter(Boolean);
+    const classes = e.classids ? ids(e.classids) : (lz.classes||[]);
+    const tid = ids(e.teacherid)[0] || lz.teacher, sid = e.subjectid || lz.subject;
+    for(const d of days) for(const c of classes){
+      const k = d+'|'+period+'|'+c; if(seen.has(k)) continue; seen.add(k);
+      rows.push({ day:d, period, class:C[c]||c, teacher:T[tid]||'', subject:S[sid]||'' });
+    }
+  });
+  const periods = all('period').filter(e=>+e.period && e.starttime).map(e => ({ no:+e.period, starts:e.starttime.padStart(5,'0'), ends:(e.endtime||'').padStart(5,'0') }));
+  const broken = n => /\uFFFD|ï؟½|�/.test(n);
+  const names = [...Object.values(T), ...Object.values(S)];
+  return { rows, teachers:Object.values(T), subjects:Object.values(S), classes:Object.values(C), periods, bad: names.filter(broken).length, total: names.length };
+}
+function decodeXml(buf){
+  const head = new TextDecoder('latin1').decode(buf.slice(0, 200));
+  const m = /encoding="([^"]+)"/i.exec(head);
+  try{ return new TextDecoder((m ? m[1] : 'utf-8').toLowerCase()).decode(buf); }catch(e){ return new TextDecoder('utf-8').decode(buf); }
+}
+
 TOKEN ? start() : renderLogin();
 </script>
 </body>

@@ -95,32 +95,37 @@ function toast(m){ const d=document.createElement('div'); d.className='toast'; d
 function logout(silent){ if(TOKEN && !silent) rpc('logout',{p_token:TOKEN}).catch(()=>{}); TOKEN=null; store.del('ibnawf_t_token'); renderLogin(); }
 const backBtn = `<button class="back" aria-label="رجوع" data-go="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
 
-/* ---------- login ---------- */
-function renderLogin(err){
+/* ---------- login: pick name once + unified password ---------- */
+async function renderLogin(err){
+  $app.innerHTML = `<div class="center">جارٍ التحميل…</div>`;
+  let list = [];
+  try{ list = await rpc('t_teacher_list',{}); }catch(e){ err = err || e.message; }
+  const saved = store.get('ibnawf_t_staff');
   $app.innerHTML = `
-    <div class="hero"><div><small>عبدالرحمن بن عوف الابتدائية</small><h1>رصد المعلم</h1><small>الغياب والمخالفات السلوكية</small></div></div>
+    <div class="hero"><div><small>عبدالرحمن بن عوف الابتدائية</small><h1>رصد المعلم</h1><small>غياب الحصص</small></div></div>
     <div class="body">
       ${err ? `<div class="err">${esc(err)}</div>` : ''}
       <div class="card" style="display:flex;flex-direction:column;gap:14px">
-        <div><label class="lb" for="ph">رقم الجوال</label><input class="f" id="ph" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" value="${esc(store.get('ibnawf_t_phone')||'')}"></div>
-        <div><label class="lb" for="pin">رمز الدخول</label><input class="f" id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••"></div>
+        <div><label class="lb" for="who">اسم المعلم</label>
+          <select class="f" id="who"><option value="">اختر اسمك</option>${list.map(t=>`<option value="${t.id}" ${t.id===saved?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+        <div><label class="lb" for="pw">كلمة المرور</label><input class="f" id="pw" type="password" autocomplete="current-password" placeholder="كلمة المرور الموحدة للمعلمين"></div>
         <button class="btn teal" id="go">دخول</button>
       </div>
-      <p class="muted" style="font-size:13px;text-align:center">رمز الدخول يستلمه المعلم من وكيل شؤون الطلاب</p>
+      <p class="muted" style="font-size:13px;text-align:center">يُطلب منك ذلك مرة واحدة فقط على هذا الجهاز</p>
     </div>`;
   const go = async () => {
-    const ph = document.getElementById('ph').value.trim(), pin = document.getElementById('pin').value.trim();
-    if(!ph || !pin) return;
+    const who = document.getElementById('who').value, pw = document.getElementById('pw').value.trim();
+    if(!who) return toast('اختر اسمك'); if(!pw) return toast('اكتب كلمة المرور');
     const b = document.getElementById('go'); b.disabled = true; b.textContent = 'جارٍ الدخول…';
     try{
-      const r = await rpc('login',{p_phone:ph,p_pin:pin});
+      const r = await rpc('login_teacher',{p_staff_id:who,p_password:pw,p_device:navigator.userAgent});
       if(!r.ok) return renderLogin(r.error);
-      TOKEN = r.token; store.set('ibnawf_t_token', TOKEN); store.set('ibnawf_t_phone', ph);
+      TOKEN = r.token; store.set('ibnawf_t_token', TOKEN); store.set('ibnawf_t_staff', who);
       boot();
     }catch(e){ renderLogin(e.message); }
   };
   document.getElementById('go').onclick = go;
-  document.getElementById('pin').onkeydown = e => { if(e.key==='Enter') go(); };
+  document.getElementById('pw').onkeydown = e => { if(e.key==='Enter') go(); };
 }
 
 /* ---------- home ---------- */
@@ -132,12 +137,20 @@ async function boot(){
 function periodLabel(n){ return PNAMES[n] || String(n); }
 function dateLabel(d){ try{ return new Date(d+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{weekday:'long',day:'numeric',month:'long'}); }catch(e){ return d; } }
 
+function curLesson(){ return (B.my_lessons||[]).find(l=>l.period===B.current_period); }
+function myLessonsHtml(){
+  const L = B.my_lessons || []; if(!L.length) return '';
+  return `<h2 style="margin:6px 0 0;font-size:15px">حصصي اليوم</h2><div class="list">${L.map(l=>`
+    <button class="item" style="cursor:pointer;text-align:right;font:inherit;width:100%;${l.period===B.current_period?'border-color:var(--teal);border-width:2px':''}" data-lesson="${l.period}">
+      <div><b style="font-size:14px">الحصة ${periodLabel(l.period)} · ${esc(l.cls)}</b><small>${esc(l.subject||'')}</small></div>
+      <span style="font-size:12px;font-weight:600;color:var(--teal)">رصد</span></button>`).join('')}</div>`;
+}
+
 async function renderHome(){
   const cur = B.current_period;
   $app.innerHTML = `
     <div class="hero">
       <div><small>${esc(B.school)}</small><h1>أهلًا، ${esc(B.me.name)}</h1><small>${esc(dateLabel(B.today))}</small></div>
-      <button class="link" style="color:#CDEDEA" id="out">خروج</button>
     </div>
     <div class="body">
       <div class="card" style="display:flex;flex-direction:column;gap:8px">
@@ -149,16 +162,12 @@ async function renderHome(){
       </div>
       <button class="big primary" data-go="absence">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16M9 15l2 2 4-4"/></svg>
-        <div><b>رصد غياب الحصة</b><span>اختر الغائبين أو «لا يوجد غياب»</span></div>
+        <div><b>رصد غياب الحصة</b><span>${curLesson() ? 'فصل '+esc(curLesson().cls)+' — '+esc(curLesson().subject||'') : 'اختر الغائبين أو «لا يوجد غياب»'}</span></div>
       </button>
-      <button class="big outline" data-go="violation">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
-        <div><b>تسجيل مخالفة سلوكية</b><span>الدرجة الأولى والثانية</span></div>
-      </button>
+      ${myLessonsHtml()}
       <h2 style="margin:6px 0 0;font-size:15px">ما أدخلته اليوم</h2>
       <div class="list" id="mine"><div class="muted" style="font-size:13px">جارٍ التحميل…</div></div>
     </div>`;
-  document.getElementById('out').onclick = () => logout();
   try{
     const mine = await rpc('t_my_today',{p_token:TOKEN});
     const el = document.getElementById('mine'); if(!el) return;
@@ -230,52 +239,6 @@ async function submitAbsence(ids){
   }catch(e){ toast(e.message); b.disabled = n.disabled = false; }
 }
 
-/* ---------- violation ---------- */
-const VS = { cls:'', student:null, degree:1, type:null, students:[], q:'' };
-function renderViolation(){
-  VS.cls = VS.cls || store.get('ibnawf_t_class') || '';
-  const types = B.vtypes.filter(t=>t.degree===VS.degree);
-  $app.innerHTML = `
-    <div class="bar">${backBtn}<h1>تسجيل مخالفة سلوكية</h1></div>
-    <div class="body">
-      <div><label class="lb" for="cls">الفصل</label>
-        <select class="f" id="cls"><option value="">اختر الفصل</option>${B.classes.map(c=>`<option value="${c.id}" ${String(c.id)===String(VS.cls)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
-      <div><label class="lb" for="stu">الطالب</label>
-        <select class="f" id="stu" ${VS.cls?'':'disabled'}><option value="">${VS.cls?'اختر الطالب':'اختر الفصل أولًا'}</option>${VS.students.map(s=>`<option value="${s.id}" ${s.id===VS.student?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
-      <div><span class="lb">الدرجة</span><div class="row">
-        <button class="chip ${VS.degree===1?'on':''}" style="flex:1" data-d="1">الأولى</button>
-        <button class="chip ${VS.degree===2?'on':''}" style="flex:1" data-d="2">الثانية</button></div></div>
-      <div><span class="lb">نوع المخالفة</span><div class="opts" id="types">${types.map(t=>`
-        <button class="opt ${t.id===VS.type?'on':''}" data-t="${t.id}"><span>${esc(t.title)}</span><span aria-hidden="true">${t.id===VS.type?'●':'○'}</span></button>`).join('') || '<div class="muted" style="padding:12px">لا توجد بنود</div>'}</div></div>
-      <div><label class="lb" for="note">وصف مختصر <span class="muted" style="font-weight:400">(اختياري)</span></label><textarea class="f" id="note" maxlength="500"></textarea></div>
-    </div>
-    <div class="foot"><button class="btn purple" style="flex:1" id="send">إرسال للوكيل</button></div>`;
-  document.getElementById('cls').onchange = async e => { VS.cls = e.target.value; VS.student = null; store.set('ibnawf_t_class', VS.cls); await loadVStudents(); renderViolation(); };
-  document.getElementById('stu').onchange = e => { VS.student = +e.target.value || null; };
-  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { VS.degree = +b.dataset.d; VS.type = null; keepNote(); renderViolation(); });
-  document.getElementById('types').onclick = e => { const b = e.target.closest('[data-t]'); if(!b) return; VS.type = +b.dataset.t; keepNote(); renderViolation(); };
-  const note = document.getElementById('note'); note.value = VS.note || ''; note.oninput = () => VS.note = note.value;
-  document.getElementById('send').onclick = sendViolation;
-  if(VS.cls && !VS.students.length) loadVStudents().then(renderViolation);
-}
-function keepNote(){ const n = document.getElementById('note'); if(n) VS.note = n.value; }
-async function loadVStudents(){
-  if(!VS.cls){ VS.students = []; return; }
-  try{ const r = await rpc('t_class_students',{p_token:TOKEN,p_class_id:+VS.cls,p_period:B.current_period||B.daily_period}); VS.students = r.students; }
-  catch(e){ toast(e.message); }
-}
-async function sendViolation(){
-  if(!VS.student) return toast('اختر الطالب');
-  if(!VS.type) return toast('اختر نوع المخالفة');
-  const b = document.getElementById('send'); b.disabled = true; b.textContent = 'جارٍ الإرسال…';
-  try{
-    await rpc('t_add_violation',{p_token:TOKEN,p_student_id:VS.student,p_type_id:VS.type,p_note:VS.note||null,p_period:B.current_period});
-    toast('تم إرسال المخالفة للوكيل');
-    VS.student = null; VS.type = null; VS.note = '';
-    renderHome();
-  }catch(e){ toast(e.message); b.disabled = false; b.textContent = 'إرسال للوكيل'; }
-}
-
 /* ---------- shared ---------- */
 function confirmSheet(text, okLabel, onOk){
   const m = document.createElement('div'); m.className = 'modal';
@@ -285,9 +248,11 @@ function confirmSheet(text, okLabel, onOk){
   document.body.appendChild(m);
 }
 $app.addEventListener('click', e => {
+  const ls = e.target.closest('[data-lesson]');
+  if(ls){ const l = B.my_lessons.find(x=>x.period===+ls.dataset.lesson); AS.cls = String(l.class_id); AS.period = l.period; renderAbsence(); window.scrollTo(0,0); return; }
   const g = e.target.closest('[data-go]'); if(!g) return;
   const v = g.dataset.go;
-  if(v==='home') renderHome(); else if(v==='absence') renderAbsence(); else if(v==='violation') renderViolation();
+  if(v==='home') renderHome(); else if(v==='absence'){ const l = curLesson(); if(l){ AS.cls = String(l.class_id); AS.period = l.period; } renderAbsence(); }
   window.scrollTo(0,0);
 });
 TOKEN ? boot() : renderLogin();
