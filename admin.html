@@ -146,6 +146,15 @@
     nav{background:#0C4A6E} .brief-hero{background:#0C4A6E} .bi,.kpi,.al,.nowb,.card.feed,.altoast,.login{background:#fff}
   }
   @media (max-width:700px){ nav{position:static;height:auto} }
+  .ab-list{display:flex;flex-wrap:wrap;gap:6px}
+  .ab-chip{display:inline-flex;align-items:center;gap:6px;background:#F4F6F8;border-radius:999px;padding:3px 4px 3px 10px;font-size:13px}
+  .ab-chip a{color:inherit;text-decoration:none;font-weight:600}.ab-chip em{font-style:normal;font-weight:700;font-size:12px}.ab-chip small{color:var(--muted)}
+  .ab-chip.st-ex{background:#E0F2FE}.ab-chip.st-ex em{color:#075985}
+  .ab-chip.st-pe{background:#ECFDF3}.ab-chip.st-pe em{color:#067647}.ab-chip.st-pe a,.ab-chip.st-la a{text-decoration:line-through;opacity:.75}
+  .ab-chip.st-la{background:#FFFAEB}.ab-chip.st-la em{color:#B54708}
+  .ab-edit{border:0;background:#fff;border-radius:999px;width:26px;height:26px;cursor:pointer;font-size:13px;color:var(--muted)}.ab-edit:hover{color:var(--ink);background:#E3E7EC}
+  .opts-r{display:flex;flex-direction:column;gap:6px}.opt-r{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+  .opt-r:has(input:checked){border-color:var(--teal);background:#F0FDFA}
   @media print{nav,.tools,.no-print{display:none!important} main{padding:0}}
 </style>
 </head>
@@ -465,27 +474,60 @@ function bindCommon(){
 }
 
 /* ---------- daily absence ---------- */
+const AST = { excused:['غائب بعذر','st-ex'], permission:['مستأذن','st-pe'], late:['متأخر','st-la'] };
 async function vAbsence(){
   const d = await call('a_daily_absence',{p_date:DATE});
   const rows = [...d.rows].sort((a,b)=> (a.done===b.done?0:a.done?1:-1));
-  const total = d.rows.reduce((n,r)=>n+r.students.length,0), miss = d.rows.filter(r=>!r.done);
+  const all = d.rows.flatMap(r=>r.students.map(s=>({...s, cls:r.cls})));
+  const cnt = k => all.filter(s=>(s.status||null)===k).length;
+  const netAbsent = all.filter(s=>s.status!=='permission' && s.status!=='late').length, miss = d.rows.filter(r=>!r.done);
+  const chip = s => { const t = s.status && AST[s.status];
+    return `<span class="ab-chip ${t?t[1]:''}"><a href="#" data-stu="${s.id}">${esc(s.name)}</a>${t?` <em>${t[0]}${s.status==='late'&&s.late_at?' '+esc(s.late_at):''}</em>`:''}${s.source==='admin'?' <small>بإدخال الوكيل</small>':''}
+      <button class="ab-edit" data-ed="${s.id}" title="تعديل الحالة" aria-label="تعديل حالة ${esc(s.name)}">✎</button></span>`; };
   $('#main').innerHTML = `
-    <div class="head"><div><h1>الغياب اليومي</h1><small>يُعتمد رصد الحصة ${d.daily_period}: الغائب فيها غائب طوال اليوم</small></div>
+    <div class="head"><div><h1>الغياب اليومي</h1><small>يُعتمد رصد الحصة ${d.daily_period}: الغائب فيها غائب طوال اليوم — اضغط ✎ لتعديل حالة الطالب</small></div>
       <div class="tools">${dateTool()}<button class="btn line" id="csv">تصدير Excel</button><button class="btn line" onclick="print()">طباعة</button><button class="btn purple" data-add>+ تسجيل غياب</button></div></div>
-    <div class="tools"><span class="card" style="padding:10px 16px">الغائبون: <b>${total}</b></span><span class="card" style="padding:10px 16px">فصول رُصدت: <b>${d.rows.length-miss.length} من ${d.rows.length}</b></span>
+    <div class="tools">
+      <span class="card" style="padding:10px 16px">الغائبون: <b>${netAbsent}</b>${cnt('excused')?` <small class="muted">(منهم ${cnt('excused')} بعذر)</small>`:''}</span>
+      ${cnt('late')?`<span class="card" style="padding:10px 16px">حضروا متأخرين: <b>${cnt('late')}</b></span>`:''}
+      ${cnt('permission')?`<span class="card" style="padding:10px 16px">مستأذنون: <b>${cnt('permission')}</b></span>`:''}
+      <span class="card" style="padding:10px 16px">فصول رُصدت: <b>${d.rows.length-miss.length} من ${d.rows.length}</b></span>
       ${miss.length?`<span class="card" style="padding:10px 16px;background:var(--red-l);color:#A01F14">لم يُرصد: <b>${miss.map(r=>r.cls).join(' · ')}</b></span>`:''}</div>
     <div class="tbl"><table><thead><tr><th>الفصل</th><th>الحالة</th><th>المعلم</th><th>وقت الرصد</th><th>الغائبون</th><th>الأسماء</th></tr></thead><tbody>
-      ${rows.map(r=>`<tr class="${r.done?'':'miss'}"><td><b>${esc(r.cls)}</b></td>
+      ${rows.map(r=>{ const n = r.students.filter(s=>s.status!=='permission'&&s.status!=='late').length;
+        return `<tr class="${r.done?'':'miss'}"><td><b>${esc(r.cls)}</b></td>
         <td><span class="pill ${r.done?'p-ok':'p-new'}">${r.done?'رُصد':'لم يُرصد'}</span></td>
-        <td>${esc(r.teacher||'—')}</td><td>${esc(r.at||'—')}</td><td><b>${r.done||r.students.length?r.students.length:'—'}</b></td>
-        <td>${r.students.length? r.students.map(s=>`<a href="#" data-stu="${s.id}" style="color:inherit">${esc(s.name)}</a>${s.source==='admin'?' <span class="pill p-a">بإدخال الوكيل</span>':''}`).join('، ') : (r.done?'<span class="muted">لا يوجد غياب</span>':'<span class="muted">بانتظار رصد معلم الحصة</span>')}</td></tr>`).join('')}
+        <td>${esc(r.teacher||'—')}</td><td>${esc(r.at||'—')}</td><td><b>${r.done||r.students.length?n:'—'}</b></td>
+        <td><div class="ab-list">${r.students.length? r.students.map(chip).join('') : (r.done?'<span class="muted">لا يوجد غياب</span>':'<span class="muted">بانتظار رصد معلم الحصة</span>')}</div></td></tr>`; }).join('')}
     </tbody></table></div>`;
   bindDate(); bindCommon(); bindStudentLinks();
+  document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => absStatusForm(all.find(s=>s.id===+b.dataset.ed), d.date));
   $('#csv').onclick = () => {
-    const lines = [['الفصل','الطالب','المصدر']];
-    d.rows.forEach(r=>r.students.forEach(s=>lines.push([r.cls,s.name,s.source==='admin'?'الوكيل':'الحصة '+d.daily_period])));
+    const lines = [['الفصل','الطالب','الحالة','ملاحظة','المصدر']];
+    all.forEach(s=>lines.push([s.cls,s.name,s.status?AST[s.status][0]+(s.status==='late'&&s.late_at?' '+s.late_at:''):'غائب',s.note||'',s.source==='admin'?'الوكيل':'الحصة '+d.daily_period]));
     downloadCSV(lines, `غياب-${d.date}.csv`);
   };
+}
+function absStatusForm(s, date){
+  const now = new Date(Date.now()+3*3600e3).toISOString().slice(11,16);
+  const opts = [[null,'غائب بدون عذر'],['excused','غائب بعذر'],['permission','مستأذن (حضر ثم خرج بإذن)'],['late','متأخر (حضر بعد رصد الغياب)']];
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="max-width:460px"><h2>تعديل حالة: ${esc(s.name)}</h2><span class="muted" style="font-size:13px">فصل ${esc(s.cls)} · ${esc(fmtDate(date))}</span>
+    <div class="opts-r">${opts.map(([k,l])=>`<label class="opt-r"><input type="radio" name="ast" value="${k||''}" ${(s.status||null)===k?'checked':''}> ${l}</label>`).join('')}</div>
+    <div id="arWrap" ${s.status==='late'?'':'hidden'}><label class="lb" for="ar2">وقت الحضور</label><input class="f" type="time" id="ar2" value="${s.late_at||now}"></div>
+    <div><label class="lb" for="an">ملاحظة <span class="muted" style="font-weight:400">(اختياري)</span></label><input class="f" id="an" maxlength="300" value="${esc(s.note||'')}" placeholder="مثال: تقرير طبي، خرج مع ولي أمره"></div>
+    <div class="note">«مستأذن» و«متأخر» يُخرجان الطالب من عدد الغائبين. «متأخر» يُسجَّل أيضًا في التأخر الصباحي. «غائب بعذر» يبقى غائبًا مع ذكر العذر.</div>
+    <div class="tools"><button class="btn teal" data-ok>حفظ</button><button class="btn line" data-x>إلغاء</button></div></div>`;
+  m.onchange = () => { m.querySelector('#arWrap').hidden = m.querySelector('input[name=ast]:checked').value !== 'late'; };
+  m.onclick = async e => {
+    if(e.target===m || e.target.closest('[data-x]')) return m.remove();
+    if(e.target.closest('[data-ok]')){
+      const st = m.querySelector('input[name=ast]:checked').value || null;
+      try{ await call('a_absence_status',{p_student_id:s.id,p_date:date,p_status:st,p_arrival:st==='late'?m.querySelector('#ar2').value:null,p_note:m.querySelector('#an').value});
+        m.remove(); toast('تم تعديل حالة '+s.name); vAbsence(); }catch(err){ toast(err.message); }
+    }
+  };
+  document.body.appendChild(m);
 }
 function downloadCSV(lines, name){
   const csv = '﻿' + lines.map(l=>l.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
