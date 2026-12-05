@@ -107,6 +107,14 @@
   .nb-left{display:flex;flex-direction:column;align-items:flex-end}.nb-left b{font-size:18px;color:var(--purple)}.nb-left span{font-size:13px;color:var(--muted)}
   .nb-bar{height:8px;border-radius:99px;background:#EEF1F4;overflow:hidden}.nb-bar i{display:block;height:100%;background:var(--teal);border-radius:99px;transition:width .4s}.nb-bar i.warn{background:#F79009}
   .nc.wait em{color:var(--muted)}
+  #alStack{position:fixed;top:16px;left:16px;z-index:70;display:flex;flex-direction:column;gap:10px;max-width:min(380px,calc(100vw - 32px))}
+  .altoast{background:#fff;border-radius:14px;padding:14px;box-shadow:0 12px 32px rgba(0,0,0,.18);border-inline-start:5px solid #F79009;display:flex;flex-direction:column;gap:10px;animation:alin .3s}
+  .altoast.escape{border-inline-start-color:#D92D20}.altoast small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  @keyframes alin{from{transform:translateY(-10px);opacity:0}to{transform:none;opacity:1}}
+  .alist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:14px}
+  .al{background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;border:1.5px solid #FEC84B}
+  .al.escape{border-color:#F97066}.al.found,.al.not_found{border:1px dashed #CBD0E3;opacity:.85}
+  .al-h{display:flex;justify-content:space-between;align-items:center}.al-name{font-size:19px;font-weight:700;color:var(--ink);text-decoration:none}
   @media print{nav,.tools,.no-print{display:none!important} main{padding:0}}
 </style>
 </head>
@@ -135,7 +143,7 @@ const call = (fn, args={}) => rpc(fn, {p_token:TOKEN, ...args});
 function toast(m){ const d=document.createElement('div'); d.className='toast'; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
 function today(){ return new Date(Date.now() + 3*3600e3).toISOString().slice(0,10); }
 function fmtDate(d){ try{ return new Date(d+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{weekday:'long',day:'numeric',month:'long'}); }catch(e){ return d; } }
-function logout(silent, msg){ if(TOKEN && !silent) rpc('logout',{p_token:TOKEN}).catch(()=>{}); TOKEN=null; store.del('ibnawf_a_token'); clearInterval(timer); renderLogin(msg); }
+function logout(silent, msg){ if(TOKEN && !silent) rpc('logout',{p_token:TOKEN}).catch(()=>{}); TOKEN=null; store.del('ibnawf_a_token'); clearInterval(timer); clearInterval(POLL.t); POLL.started=false; renderLogin(msg); }
 
 /* ---------- login ---------- */
 function renderLogin(err){
@@ -155,21 +163,26 @@ function renderLogin(err){
 }
 
 /* ---------- shell ---------- */
-const NAV = [['today','موجز الصباح'],['board','لوحة التحكم'],['absence','الغياب اليومي'],['violations','المخالفات السلوكية'],['lates','التأخر الصباحي'],['cases','الحالات الصحية والاجتماعية'],['add','إضافة سجل'],['students','الطلاب'],['settings','الإعدادات']];
+const NAV_ADMIN = [['today','موجز الصباح'],['alerts','التنبيهات'],['board','لوحة التحكم'],['absence','الغياب اليومي'],['violations','المخالفات السلوكية'],['lates','التأخر الصباحي'],['cases','الحالات الصحية والاجتماعية'],['add','إضافة سجل'],['students','الطلاب'],['settings','الإعدادات']];
+const NAV_COUNSELOR = [['alerts','التنبيهات'],['board','لوحة التحكم']];
+let NAV = NAV_ADMIN, ROLE = 'admin';
 async function start(){
   try{ META = await call('t_bootstrap'); }catch(e){ if(e.message!=='—') $app.innerHTML=`<div class="err">${esc(e.message)}</div>`; return; }
-  $app.innerHTML = `<div class="shell"><nav><div class="sch">${esc(META.school)}</div><div class="ttl">نظام المتابعة</div>
+  ROLE = META.me.role; NAV = ROLE==='admin' ? NAV_ADMIN : NAV_COUNSELOR;
+  if(!NAV.some(n=>n[0]===VIEW)) VIEW = NAV[0][0];
+  $app.innerHTML = `<div class="shell"><nav><div class="sch">${esc(META.school)}</div><div class="ttl">نظام المتابعة</div>${ROLE!=='admin'?'<div class="sch" style="margin-top:-10px;padding-bottom:10px">حساب التوجيه الطلابي</div>':''}
     ${NAV.map(([k,l])=>`<button data-nav="${k}">${l}<span id="b-${k}"></span></button>`).join('')}
     <div class="who">${esc(ME)} · <button style="display:inline;padding:0;color:#fff;text-decoration:underline" id="out">خروج</button></div></nav>
     <main id="main"></main></div>`;
   document.querySelector('nav').onclick = e => { const b = e.target.closest('[data-nav]'); if(b) go(b.dataset.nav); };
   document.getElementById('out').onclick = () => logout();
   go(VIEW);
+  startAlertPoll();
 }
 function go(v, opts){
   VIEW = v; document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on', b.dataset.nav===v));
   clearInterval(timer); clearInterval(tick);
-  const fn = {board:vBoard, today:vToday, absence:vAbsence, violations:vViolations, lates:vLates, cases:vCases, add:vAdd, students:vStudents, settings:vSettings}[v];
+  const fn = {alerts:vAlerts, board:vBoard, today:vToday, absence:vAbsence, violations:vViolations, lates:vLates, cases:vCases, add:vAdd, students:vStudents, settings:vSettings}[v];
   $('#main').innerHTML = `<div class="center">جارٍ التحميل…</div>`;
   fn(opts||{}).catch(e => { if(e.message!=='—') $('#main').innerHTML = `<div class="err">${esc(e.message)}</div>`; });
   window.scrollTo(0,0);
@@ -216,6 +229,65 @@ async function vBoard(){
   $('#rf').onclick = () => go('board');
   document.querySelectorAll('[data-nav-go]').forEach(b=>b.onclick=e=>{ e.preventDefault(); go(b.dataset.navGo); });
   timer = setInterval(() => { if(VIEW==='board' && !document.querySelector('.modal')) vBoard().catch(()=>{}); }, 60000);
+}
+
+/* ---------- alerts: escape reports + "absent after being present" ---------- */
+const POLL = { last:null, open:0, t:null, started:false };
+let AL_SCOPE = 'open';
+function beep(){ try{ const a = new (window.AudioContext||window.webkitAudioContext)(); [0,0.25,0.5].forEach(t=>{ const o=a.createOscillator(), g=a.createGain(); o.frequency.value=880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25,a.currentTime+t); g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.2); o.start(a.currentTime+t); o.stop(a.currentTime+t+.22); }); }catch(e){} }
+const alKind = a => a.kind==='escape' ? 'هروب من الحصة' : 'غاب بعد حضوره';
+function setAlertBadge(n){ POLL.open = n; const b = $('#b-alerts'); if(b) b.innerHTML = n ? `<span class="badge">${n}</span>` : ''; }
+async function pollAlerts(){
+  if(!TOKEN) return;
+  try{
+    const r = await call('a_alerts_poll',{p_after: POLL.last ?? 2147483647});
+    setAlertBadge(r.open);
+    if(POLL.last !== null && r.fresh.length){
+      beep(); r.fresh.forEach(showAlertToast);
+      if(VIEW==='alerts') vAlerts().catch(()=>{});
+      try{ if('Notification' in window && Notification.permission==='granted') r.fresh.forEach(a => new Notification('تنبيه: '+alKind(a), {body:`${a.student} — فصل ${a.cls} — الحصة ${a.period}`, tag:'al'+a.id})); }catch(e){}
+      try{ navigator.vibrate && navigator.vibrate([300,150,300]); }catch(e){}
+    }
+    POLL.last = r.max_id;
+  }catch(e){}
+}
+function startAlertPoll(){ if(POLL.started) return; POLL.started = true; POLL.last = null; pollAlerts(); POLL.t = setInterval(pollAlerts, 20000); }
+function showAlertToast(a){
+  let box = document.getElementById('alStack'); if(!box){ box = document.createElement('div'); box.id='alStack'; document.body.appendChild(box); }
+  const d = document.createElement('div'); d.className = 'altoast '+a.kind;
+  d.innerHTML = `<div><b>${esc(alKind(a))}: ${esc(a.student)}</b><small>فصل ${esc(a.cls)} · الحصة ${a.period} · ${esc(a.by||'')} · ${esc(a.at)}</small></div>
+    <div class="tools"><button class="btn sm teal" data-open>عرض</button><button class="btn sm line" data-x>إغلاق</button></div>`;
+  d.onclick = e => { if(e.target.closest('[data-open]')){ d.remove(); go('alerts'); } else if(e.target.closest('[data-x]')) d.remove(); };
+  box.prepend(d);
+}
+async function vAlerts(){
+  const L = await call('a_alerts',{p_scope:AL_SCOPE});
+  if(AL_SCOPE==='open') setAlertBadge(L.length);
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  $('#main').innerHTML = `
+    <div class="head"><div><h1>التنبيهات</h1><small>بلاغات الهروب، والطلاب الذين غابوا في حصة بعد حضورهم الحصة ${META.daily_period} — توجّه للبحث عن الطالب</small></div>
+      <div class="tools"><div class="chips tabs"><button class="chip ${AL_SCOPE==='open'?'on':''}" data-sc="open">المفتوحة</button><button class="chip ${AL_SCOPE==='today'?'on':''}" data-sc="today">كل تنبيهات اليوم</button></div>
+      ${perm==='default'?'<button class="btn line" id="notif">تفعيل إشعارات المتصفح</button>':''}</div></div>
+    ${L.length ? `<div class="alist">${L.map(a=>`
+      <article class="al ${a.kind} ${a.status}">
+        <div class="al-h"><span class="pill ${a.kind==='escape'?'p-new':'p-followup'}">${alKind(a)}</span><span class="muted" style="font-size:13px">${esc(a.at)} · ${a.status==='new' ? (a.mins<1?'الآن':'منذ '+a.mins+' دقيقة') : ''}</span></div>
+        <div><a href="#" class="al-name" data-stu="${a.student_id}">${esc(a.student)}</a><div class="muted" style="font-size:14px">فصل ${esc(a.cls)} · الحصة ${a.period} · أبلغ: ${esc(a.by||'—')}</div></div>
+        ${a.now_lesson ? `<div class="note" style="background:#F0FDFA;color:#115E59">الفصل الآن: الحصة ${a.now_lesson.period} مع ${esc(a.now_lesson.teacher||'—')} (${esc(a.now_lesson.subject||'')})</div>` : ''}
+        ${a.note ? `<div style="font-size:14px">📝 ${esc(a.note)}</div>` : ''}
+        ${a.phone ? `<a class="btn line sm" style="display:inline-flex;align-items:center;text-decoration:none;width:max-content" href="tel:${esc(a.phone)}">اتصال بولي الأمر ${esc(a.phone)}</a>` : '<span class="muted" style="font-size:13px">لا يوجد رقم ولي أمر</span>'}
+        <div class="tools">${a.status==='new' ? `<button class="btn sm teal" data-st="found" data-id="${a.id}">وُجد الطالب</button><button class="btn sm red" data-st="not_found" data-id="${a.id}">لم يُعثر عليه</button>`
+          : `<span class="pill ${a.status==='found'?'p-ok':'p-new'}">${a.status==='found'?'وُجد الطالب':'لم يُعثر عليه'} · ${esc(a.handled_by||'')} ${esc(a.handled_at||'')}</span><button class="btn sm line" data-st="new" data-id="${a.id}">إعادة فتح</button>`}</div>
+      </article>`).join('')}</div>`
+      : `<div class="card" style="text-align:center;color:var(--muted)">${AL_SCOPE==='open'?'لا توجد تنبيهات مفتوحة':'لا توجد تنبيهات اليوم'}</div>`}`;
+  document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{ AL_SCOPE=b.dataset.sc; vAlerts(); });
+  const nb = $('#notif'); if(nb) nb.onclick = async () => { try{ await Notification.requestPermission(); }catch(e){} vAlerts(); };
+  document.querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{
+    let note = null;
+    if(b.dataset.st==='not_found'){ note = prompt('ملاحظة (اختياري): أين بحثت؟') ; if(note===null) return; }
+    try{ await call('a_alert_update',{p_id:+b.dataset.id,p_status:b.dataset.st,p_note:note}); toast('تم'); vAlerts(); }catch(e){ toast(e.message); }
+  });
+  if(ROLE==='admin') bindStudentLinks(); else document.querySelectorAll('[data-stu]').forEach(a=>a.onclick=e=>e.preventDefault());
+  if(!DATE) timer = setInterval(() => { if(VIEW==='alerts' && !document.querySelector('.modal')) vAlerts().catch(()=>{}); }, 60000);
 }
 
 /* ---------- live "now" strip inside the brief ---------- */
@@ -266,7 +338,7 @@ function updateNow(bd){
 /* ---------- today: morning brief ---------- */
 const ICO = {
   cls:'M4 4h16v16H4zM4 10h16M10 4v16', rep:'M12 8v4l3 2M21 12a9 9 0 1 1-9-9', vio:'M12 3l9 16H3zM12 10v4M12 17h.01',
-  abs:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 11h-6', late:'M12 7v5l3 3M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20',
+  alert:'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0', abs:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 11h-6', late:'M12 7v5l3 3M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20',
   case:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z', star:'M12 2l3 7 7 .6-5.3 4.7 1.6 7.1L12 17.8 5.7 21.4l1.6-7.1L2 9.6 9 9z'
 };
 const svg = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
@@ -282,6 +354,8 @@ async function vToday(){
   const P = d.periods.reduce((o,p)=>(o[p.no]=p,o),{});
   const chip = s => `<a href="#" class="pp" data-stu="${s.id}">${esc(s.name)}${s.cls?` <small>${esc(s.cls)}</small>`:''}</a>`;
   const items = [];
+  if(POLL.open && d.is_today) items.push({k:'alert', tag:'تنبيهات مفتوحة', c:'#B42318', bg:'#FEE4E2', act:'تمت المتابعة', go:['alerts','التنبيهات'],
+    text:`<b>${n2(POLL.open,'تنبيه واحد','تنبيهان','تنبيهات','تنبيهًا')}</b> بهروب أو غياب بعد الحضور لم يُغلق بعد — توجّه للبحث عن الطالب.`});
   if(missing.length && recorded + missing.length){
     items.push({k:'cls', tag:'رصد الغياب', c:'#B42318', bg:'#FEE4E2', act:'تم تنبيه المعلمين', go:['board','لوحة التحكم'],
       text:`لم يُرصد غياب الحصة ${dp} في <b>${n2(missing.length,'فصل واحد','فصلين','فصول','فصلًا')}</b>${recorded?` (رُصد ${recorded} من ${d.classes_total})`:''}.`,
@@ -553,7 +627,7 @@ async function studentModal(id){
 let TT = null;
 async function vSettings(){
   const [staff, vts, st] = await Promise.all([call('a_staff_list'), call('a_list',{p_kind:'vtypes'}), call('a_list',{p_kind:'settings'})]);
-  const teachers = staff.filter(u=>u.role==='teacher'), admins = staff.filter(u=>u.role==='admin');
+  const teachers = staff.filter(u=>u.role==='teacher'), admins = staff.filter(u=>u.role!=='teacher');
   $('#main').innerHTML = `
     <div class="head"><div><h1>الإعدادات</h1><small>الجدول المدرسي، المعلمون، كلمة المرور، الحصص</small></div></div>
     <section class="card" style="display:flex;flex-direction:column;gap:12px">
@@ -576,9 +650,9 @@ async function vSettings(){
           <td style="white-space:nowrap"><button class="btn line sm" data-u="${u.id}">تعديل</button> ${u.sessions?`<button class="btn line sm" data-lo="${u.id}">خروج الأجهزة</button>`:''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">لا يوجد معلمون — استورد الجدول</td></tr>'}</tbody></table></div>
     </section>
     <section class="card" style="display:flex;flex-direction:column;gap:12px">
-      <div class="head"><h2>حسابات الوكيل</h2><button class="btn purple sm" id="addA">+ إضافة وكيل</button></div>
-      <div class="tbl" style="border:1px solid var(--line)"><table style="min-width:420px"><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الحالة</th><th></th></tr></thead><tbody>
-        ${admins.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td dir="ltr" style="text-align:right">${esc(u.username||'')}</td><td>${u.active?'<span class="pill p-ok">نشط</span>':'<span class="pill p-new">موقوف</span>'}</td><td><button class="btn line sm" data-u="${u.id}">تعديل</button></td></tr>`).join('')}</tbody></table></div>
+      <div class="head"><h2>حسابات الوكيل والتوجيه الطلابي</h2><div class="tools"><button class="btn purple sm" id="addC">+ إضافة موجه طلابي</button><button class="btn line sm" id="addA">+ إضافة وكيل</button></div></div>
+      <div class="tbl" style="border:1px solid var(--line)"><table style="min-width:420px"><thead><tr><th>الاسم</th><th>الصلاحية</th><th>اسم المستخدم</th><th>الحالة</th><th></th></tr></thead><tbody>
+        ${admins.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${u.role==='admin'?'وكيل':'موجه طلابي'}</td><td dir="ltr" style="text-align:right">${esc(u.username||'')}</td><td>${u.active?'<span class="pill p-ok">نشط</span>':'<span class="pill p-new">موقوف</span>'}</td><td><button class="btn line sm" data-u="${u.id}">تعديل</button></td></tr>`).join('')}</tbody></table></div>
     </section>
     <section class="card" style="display:flex;flex-direction:column;gap:12px">
       <div class="head"><h2>بنود المخالفات</h2><button class="btn purple sm" id="addV">+ إضافة بند</button></div>
@@ -598,6 +672,7 @@ async function vSettings(){
   const byId = id => staff.find(u=>u.id===id);
   $('#addU').onclick = () => userForm(null, 'teacher');
   $('#addA').onclick = () => userForm(null, 'admin');
+  $('#addC').onclick = () => userForm(null, 'counselor');
   document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>userForm(byId(b.dataset.u)));
   document.querySelectorAll('[data-lo]').forEach(b=>b.onclick=()=>confirmBox(`تسجيل خروج أجهزة «${byId(b.dataset.lo).name}»؟ سيُطلب منه الدخول من جديد.`, async()=>{ await call('a_logout_staff',{p_id:b.dataset.lo}); toast('تم'); vSettings(); }));
   document.querySelectorAll('[data-late]').forEach(c=>c.onchange=async()=>{ try{ await call('a_staff_late',{p_id:c.dataset.late,p_on:c.checked}); toast(c.checked?'سُمح له بتسجيل التأخر الصباحي':'أُلغيت الصلاحية'); vSettings(); }catch(e){ toast(e.message); c.checked=!c.checked; } });
@@ -648,11 +723,12 @@ function formModal(title, html, onSave){
 }
 function userForm(u, role){
   role = u ? u.role : role;
-  const adm = role==='admin';
-  formModal(u ? 'تعديل '+(adm?'حساب وكيل':'معلم') : (adm?'إضافة وكيل':'إضافة معلم'), `
+  const adm = role!=='teacher', RN = {admin:'وكيل', counselor:'موجه طلابي', teacher:'معلم'};
+  formModal(u ? 'تعديل حساب '+RN[role] : 'إضافة '+RN[role], `
     <div><label class="lb" for="un2">الاسم</label><input class="f" id="un2" value="${esc(u?u.name:'')}"></div>
     ${adm ? `<div><label class="lb" for="uu">اسم المستخدم</label><input class="f" id="uu" dir="ltr" value="${esc(u?u.username||'':'')}"></div>
     <div><label class="lb" for="upin">${u?'كلمة مرور جديدة (اتركها فارغة لعدم التغيير)':'كلمة المرور'}</label><input class="f" id="upin" type="password" autocomplete="new-password"></div>` : `<div class="muted" style="font-size:13px">يدخل المعلم بكلمة المرور الموحّدة.</div>`}
+    ${role==='counselor' ? '<div class="note">الموجه الطلابي يرى التنبيهات ولوحة التحكم فقط، ويسجل نتيجة البحث عن الطالب.</div>' : ''}
     <div><label class="lb" for="ua">الحالة</label><select class="f" id="ua"><option value="1">نشط</option><option value="0" ${u&&!u.active?'selected':''}>موقوف</option></select></div>`,
     async m => { const pin = adm ? m.querySelector('#upin').value.trim() : '';
       await call('a_staff_save',{p_id:u?u.id:null,p_name:m.querySelector('#un2').value,p_role:role,p_username:adm?m.querySelector('#uu').value:null,p_password:pin||null,p_active:m.querySelector('#ua').value==='1'}); });
