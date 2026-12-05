@@ -399,7 +399,7 @@ async function vToday(){
     <div class="head"><div><h1>موجز اليوم</h1><small>${esc(fmtDate(d.date))}</small></div>
       <div class="tools">${dateTool()}<button class="btn purple" data-add>+ إضافة سجل</button></div></div>
     <section class="brief-hero">
-      <div class="bh-top"><span>${d.is_today?'صباح الخير':'ملخص يوم سابق'}${ME?'، '+esc(ME):''}</span>${nowTxt && !(bd && !holiday)?`<span class="now-pill">${esc(nowTxt)}</span>`:''}</div>
+      <div class="bh-top"><span>${d.is_today?(new Date(Date.now()+3*3600e3).getUTCHours()<12?'صباح الخير':'مساء الخير'):'ملخص يوم سابق'}${ME?'، '+esc(ME):''}</span>${nowTxt && !(bd && !holiday)?`<span class="now-pill">${esc(nowTxt)}</span>`:''}</div>
       <p class="bh-line">${head}</p>
       ${actionable.length ? `<div class="bh-prog"><div class="bar"><i style="width:${Math.round(nDone/actionable.length*100)}%"></i></div><span>أُنجز ${nDone} من ${actionable.length}</span></div>` : ''}
     </section>
