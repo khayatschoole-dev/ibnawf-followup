@@ -85,6 +85,22 @@
   table.mx td.ok{background:#F0FDF4}table.mx td.ok i{color:#05603A}
   table.mx td.no{background:#FEF3F2}table.mx td.no i{color:#A01F14}
   table.mx .cur{outline:2px solid var(--teal);outline-offset:-2px}
+  .brief-hero{border-radius:22px;padding:22px 24px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#7C3AED 0%,#4C1D95 55%,#2E1065 100%);display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 30px rgba(76,29,149,.25)}
+  .bh-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:14px;color:#DDD6FE}
+  .now-pill{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 12px;color:#fff}
+  .bh-line{margin:0;font-size:23px;line-height:1.75;font-weight:600}
+  .bh-line em{font-style:normal;color:#5EEAD4}.bh-line em.w{color:#FCD34D}.bh-line em.r{color:#FCA5A5}
+  .bh-prog{display:flex;align-items:center;gap:12px;font-size:13px;color:#DDD6FE}
+  .bh-prog .bar{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}.bh-prog .bar i{display:block;height:100%;background:#5EEAD4;border-radius:99px;transition:width .3s}
+  .brief{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:14px}
+  .bi{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+  .bi.done{background:#F7F8FC;border:1px dashed #CBD0E3}
+  .bi-h{display:flex;align-items:center;gap:10px}.bi-ic{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#F0F1F8;color:var(--muted)}
+  .bi-tag{font-weight:700;font-size:14px;color:var(--muted)}
+  .bi-t{margin:0;font-size:16px;line-height:1.75}.bi.done .bi-t{color:var(--muted);text-decoration:line-through}
+  .bi-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+  .pps{display:flex;flex-wrap:wrap;gap:6px}.pp{background:#F4F6F8;border-radius:999px;padding:4px 10px;font-size:13px;color:var(--ink);text-decoration:none}
+  a.pp:hover{background:#EDE9FE}.pp small{color:var(--muted)}
   @media print{nav,.tools,.no-print{display:none!important} main{padding:0}}
 </style>
 </head>
@@ -99,7 +115,7 @@ const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 const STATUS = {new:'جديدة', followup:'قيد المتابعة', closed:'مغلقة'};
 const DEG = {1:'الأولى',2:'الثانية',3:'الثالثة',4:'الرابعة'};
 let TOKEN = store.get('ibnawf_a_token'), ME = store.get('ibnawf_a_name') || '';
-let VIEW = 'board', DATE = null, META = null, timer = null;
+let VIEW = 'today', DATE = null, META = null, timer = null;
 
 async function rpc(fn, args){
   const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {method:'POST', headers:{'apikey':SB_KEY,'Content-Type':'application/json'}, body:JSON.stringify(args||{})});
@@ -133,7 +149,7 @@ function renderLogin(err){
 }
 
 /* ---------- shell ---------- */
-const NAV = [['board','لوحة التحكم'],['today','لوحة اليوم'],['absence','الغياب اليومي'],['violations','المخالفات السلوكية'],['lates','التأخر الصباحي'],['cases','الحالات الصحية والاجتماعية'],['add','إضافة سجل'],['students','الطلاب'],['settings','الإعدادات']];
+const NAV = [['today','موجز الصباح'],['board','لوحة التحكم'],['absence','الغياب اليومي'],['violations','المخالفات السلوكية'],['lates','التأخر الصباحي'],['cases','الحالات الصحية والاجتماعية'],['add','إضافة سجل'],['students','الطلاب'],['settings','الإعدادات']];
 async function start(){
   try{ META = await call('t_bootstrap'); }catch(e){ if(e.message!=='—') $app.innerHTML=`<div class="err">${esc(e.message)}</div>`; return; }
   $app.innerHTML = `<div class="shell"><nav><div class="sch">${esc(META.school)}</div><div class="ttl">نظام المتابعة</div>
@@ -196,31 +212,93 @@ async function vBoard(){
   timer = setInterval(() => { if(VIEW==='board' && !document.querySelector('.modal')) vBoard().catch(()=>{}); }, 60000);
 }
 
-/* ---------- today ---------- */
+/* ---------- today: morning brief ---------- */
+const ICO = {
+  cls:'M4 4h16v16H4zM4 10h16M10 4v16', rep:'M12 8v4l3 2M21 12a9 9 0 1 1-9-9', vio:'M12 3l9 16H3zM12 10v4M12 17h.01',
+  abs:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 11h-6', late:'M12 7v5l3 3M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20',
+  case:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z', star:'M12 2l3 7 7 .6-5.3 4.7 1.6 7.1L12 17.8 5.7 21.4l1.6-7.1L2 9.6 9 9z'
+};
+const svg = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
+const doneKey = d => 'ibnawf_brief_'+d;
+function getDone(d){ try{ return JSON.parse(store.get(doneKey(d))||'{}'); }catch(e){ return {}; } }
+const n2 = (n, one, two, few, many) => n===1 ? one : n===2 ? two : (n>=3 && n<=10) ? n+' '+few : n+' '+many;
 async function vToday(){
-  const d = await call('a_today',{p_date:DATE});
-  const missing = d.classes.filter(c=>!c.done);
-  setBadge(d.v_new_all);
+  const d = await call('a_brief',{p_date:DATE});
+  setBadge(d.v_new);
+  const done = getDone(d.date), dp = d.daily_period;
+  const holiday = [5,6].includes(new Date(d.date+'T12:00:00').getDay());
+  const missing = holiday ? [] : d.missing, recorded = d.classes_total - d.missing.length;
+  const P = d.periods.reduce((o,p)=>(o[p.no]=p,o),{});
+  const chip = s => `<a href="#" class="pp" data-stu="${s.id}">${esc(s.name)}${s.cls?` <small>${esc(s.cls)}</small>`:''}</a>`;
+  const items = [];
+  if(missing.length && recorded + missing.length){
+    items.push({k:'cls', tag:'رصد الغياب', c:'#B42318', bg:'#FEE4E2', act:'تم تنبيه المعلمين', go:['board','لوحة التحكم'],
+      text:`لم يُرصد غياب الحصة ${dp} في <b>${n2(missing.length,'فصل واحد','فصلين','فصول','فصلًا')}</b>${recorded?` (رُصد ${recorded} من ${d.classes_total})`:''}.`,
+      extra:`<div class="pps">${missing.map(m=>`<span class="pp">${esc(m.cls)}${m.teacher?` <small>${esc(m.teacher)}</small>`:''}</span>`).join('')}</div>`});
+  }
+  if(d.repeat.length) items.push({k:'rep', tag:'غياب متكرر', c:'#B54708', bg:'#FEF0C7', act:'تم التواصل مع أولياء الأمور',
+    text:`<b>${n2(d.repeat.length,'طالب واحد','طالبان','طلاب','طالبًا')}</b> غاب 3 أيام أو أكثر من آخر ${d.days_window} أيام دراسية${d.repeat.some(r=>!r.phone)?' — بعضهم بلا رقم ولي أمر':''}.`,
+    extra:`<div class="pps">${d.repeat.slice(0,12).map(r=>`<a href="#" class="pp" data-stu="${r.id}">${esc(r.name)} <small>${esc(r.cls)} · ${r.n} أيام</small></a>`).join('')}</div>`});
+  if(d.v_new) items.push({k:'vio', tag:'المخالفات', c:'#6D28D9', bg:'#EDE9FE', act:'تمت المراجعة', go:['violations','المخالفات'],
+    text:`<b>${n2(d.v_new,'مخالفة واحدة','مخالفتان','مخالفات','مخالفة')}</b> بانتظار إجرائك${d.v_oldest_days>0?`، أقدمها منذ ${d.v_oldest_days} ${d.v_oldest_days<=10&&d.v_oldest_days>2?'أيام':'يوم'}`:''}${d.v_high_today?`، منها ${d.v_high_today} من الدرجة الثالثة فأعلى اليوم`:''}.`,
+    extra:`<div class="pps">${d.v_new_list.map(chip).join('')}</div>`});
+  if(d.late) items.push({k:'late', tag:'التأخر الصباحي', c:'#0F766E', bg:'#CCFBF1', act:'تم إشعار أولياء الأمور', go:['lates','التأخر'],
+    text:`تأخر <b>${n2(d.late,'طالب واحد','طالبان','طلاب','طالبًا')}</b> صباح اليوم${d.late_avg!=null?` (متوسط الأيام السابقة ${d.late_avg})`:''}.`,
+    extra:`<div class="pps">${d.late_list.map(chip).join('')}</div>`});
+  if(d.cases_open) items.push({k:'case', tag:'الحالات الصحية والاجتماعية', c:'#2C3E8C', bg:'#E0E7FF', act:'تمت المتابعة', go:['cases','الحالات'],
+    text:`<b>${n2(d.cases_open,'حالة واحدة مفتوحة','حالتان مفتوحتان','حالات مفتوحة','حالة مفتوحة')}</b>${d.cases_today?`، منها ${d.cases_today} سُجلت اليوم`:''}.`});
+  const good = [];
+  if(d.full_classes.length) good.push(`حضور كامل في ${d.full_classes.length===1?'فصل':'فصول'} <b>${esc(d.full_classes.join('، '))}</b>`);
+  if(d.returned.length) good.push(`عاد ${n2(d.returned.length,'طالب','طالبان','طلاب','طالبًا')} بعد غياب 3 أيام متتالية`);
+  if(good.length) items.push({k:'star', tag:'خبر جيد', c:'#6D28D9', bg:'#F3E8FF', act:'شكر', text:good.join('، و')+'.',
+    extra: d.returned.length ? `<div class="pps">${d.returned.map(chip).join('')}</div>` : ''});
+  const actionable = items.filter(i=>i.k!=='star'), nDone = actionable.filter(i=>done[i.k]).length;
+
+  // headline
+  const anyRec = recorded > 0;
+  let head;
+  if(holiday && !recorded) head = 'اليوم عطلة نهاية الأسبوع'+(d.v_new?`، و<em class="w">${d.v_new} مخالفات</em> تنتظر إجراءك`:'')+'.';
+  else if(!anyRec && d.is_today && !d.absent) head = `لم يبدأ رصد غياب الحصة ${dp} بعد${d.v_new?`، و<em class="w">${d.v_new} مخالفات</em> تنتظر إجراءك`:''}.`;
+  else {
+    const cmp = d.absent_prev==null ? '' : d.absent < d.absent_prev ? `، أقل من آخر يوم (${d.absent_prev})` : d.absent > d.absent_prev ? `، <em class="w">أكثر</em> من آخر يوم (${d.absent_prev})` : '، مثل آخر يوم';
+    const parts = [`غاب <em>${d.absent} طالبًا</em> (${d.students_total?Math.round(d.absent/d.students_total*1000)/10:0}%)${cmp}`];
+    if(missing.length) parts.push(`<em class="r">${n2(missing.length,'فصل واحد','فصلان','فصول','فصلًا')}</em> لم يُرصد غيابه`);
+    if(d.repeat.length) parts.push(`<em class="w">${n2(d.repeat.length,'طالب','طالبان','طلاب','طالبًا')}</em> بغياب متكرر`);
+    if(d.v_new) parts.push(`<em class="w">${n2(d.v_new,'مخالفة','مخالفتان','مخالفات','مخالفة')}</em> تنتظر إجراءك`);
+    head = parts.length>1 ? parts.slice(0,-1).join('، ')+'، و'+parts.at(-1)+'.' : parts[0]+(items.length?'.':' — يوم هادئ.');
+  }
+  const cur = d.current_period, nxt = d.next_period;
+  const nowTxt = !d.is_today ? '' : cur ? `الآن الحصة ${cur} · تنتهي ${P[cur].ends}` : nxt ? `الحصة التالية ${nxt} · تبدأ ${P[nxt].starts}` : 'انتهى اليوم الدراسي';
+
   $('#main').innerHTML = `
-    <div class="head"><div><h1>لوحة اليوم</h1><small>${esc(fmtDate(d.date))} · الغياب اليومي حسب الحصة ${d.daily_period}</small></div>
+    <div class="head"><div><h1>موجز الصباح</h1><small>${esc(fmtDate(d.date))}</small></div>
       <div class="tools">${dateTool()}<button class="btn purple" data-add>+ إضافة سجل</button></div></div>
-    <div class="kpis">
-      <div class="kpi"><span>الغائبون</span><b>${d.absent_count}</b><small>من ${d.students_total} طالبًا</small></div>
-      <div class="kpi ${missing.length?'alert':''}"><span>فصول لم يُرصد غيابها</span><b>${missing.length} <small style="font-size:15px">من ${d.classes.length}</small></b><small>${missing.length? missing.map(c=>c.name).join(' · ') : 'كل الفصول رُصدت'}</small></div>
-      <div class="kpi"><span>مخالفات اليوم</span><b>${d.v_total}</b><small>أولى ${d.v_deg1} · ثانية ${d.v_deg2} · بانتظارك ${d.v_new_all}</small></div>
-      <div class="kpi"><span>المتأخرون صباحًا</span><b>${d.late_count}</b><small>يسجلها الوكيل</small></div>
-    </div>
+    <section class="brief-hero">
+      <div class="bh-top"><span>${d.is_today?'صباح الخير':'ملخص يوم سابق'}${ME?'، '+esc(ME):''}</span>${nowTxt?`<span class="now-pill">${esc(nowTxt)} · ${esc(d.now)}</span>`:''}</div>
+      <p class="bh-line">${head}</p>
+      ${actionable.length ? `<div class="bh-prog"><div class="bar"><i style="width:${Math.round(nDone/actionable.length*100)}%"></i></div><span>أُنجز ${nDone} من ${actionable.length}</span></div>` : ''}
+    </section>
+    ${items.length ? `<div class="brief">${items.map(it => { const dn = !!done[it.k];
+      return `<article class="bi ${dn?'done':''}">
+        <div class="bi-h"><span class="bi-ic" style="${dn?'':`background:${it.bg};color:${it.c}`}">${svg(it.k)}</span><span class="bi-tag" style="${dn?'':`color:${it.c}`}">${it.tag}</span></div>
+        <p class="bi-t">${it.text}</p>${dn?'':(it.extra||'')}
+        <div class="bi-a">${it.k==='star'&&!dn ? '' : `<button class="btn sm ${dn?'line':'purple'}" data-done="${it.k}">${dn?'أُنجز ✓ تراجع':it.act}</button>`}
+          ${it.go && !dn ? `<button class="btn line sm" data-nav-go="${it.go[0]}">${it.go[1]}</button>`:''}</div></article>`; }).join('')}</div>`
+      : `<div class="card" style="text-align:center;color:var(--muted)">لا يوجد ما يحتاج تدخلك الآن.</div>`}
     <div class="grid2">
       <section class="card" style="display:flex;flex-direction:column;gap:12px">
-        <div class="head"><h2>رصد غياب الحصة ${d.daily_period}</h2><span class="muted" style="font-size:13px">${d.classes.length-missing.length} رُصد · ${missing.length} لم يُرصد</span></div>
+        <div class="head"><h2>رصد غياب الحصة ${dp}</h2><span class="muted" style="font-size:13px">${recorded} رُصد · ${missing.length} لم يُرصد</span></div>
         <div class="cls">${d.classes.map(c=>`<div class="cl ${c.done?'ok':'no'}"><b>${esc(c.name)}</b><span>${c.done? c.count+' غائب' : 'لم يُرصد'}</span></div>`).join('')}</div>
       </section>
-      <section class="card feed"><div class="head" style="margin-bottom:4px"><h2>أحدث ما أُدخل</h2><button class="btn line sm" data-nav-go="violations">المخالفات</button></div>
+      <section class="card feed"><div class="head" style="margin-bottom:4px"><h2>أحدث ما أُدخل</h2><button class="btn line sm" data-nav-go="absence">الغياب اليومي</button></div>
         ${d.feed.length ? d.feed.map(f=>`<div class="it"><div><b style="font-size:14px">${esc(f.title)}</b><small>${esc(f.meta)} · ${esc(f.at)}</small></div>
           <span class="pill ${f.kind==='absence'?'p-a':'p-'+f.kind}">${f.kind==='absence'?'غياب':'مخالفة '+DEG[f.kind.slice(1)]}</span></div>`).join('') : '<p class="muted">لا إدخالات بعد</p>'}
       </section>
     </div>`;
-  bindDate(); bindCommon();
+  bindDate(); bindCommon(); bindStudentLinks();
+  document.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
+    const x = getDone(d.date); x[b.dataset.done] = !x[b.dataset.done]; store.set(doneKey(d.date), JSON.stringify(x)); vToday();
+  });
   if(!DATE) timer = setInterval(() => { if(VIEW==='today' && !document.querySelector('.modal')) vToday().catch(()=>{}); }, 60000);
 }
 function bindCommon(){
