@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#4C1D95">
+<meta name="theme-color" content="#0C4A6E">
 <title>نظام المتابعة — عبدالرحمن بن عوف</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{--teal:#0F766E;--teal-d:#0F5F59;--purple:#6D28D9;--purple-l:#F3E8FF;--ink:#14202B;--muted:#5B6673;--line:#E3E7EC;--bg:#F4F6F8;--red:#B42318;--red-l:#FEF3F2;--green:#067647}
+  :root{--teal:#0F766E;--teal-d:#0F5F59;--purple:#0369A1;--purple-l:#E0F2FE;--ink:#14202B;--muted:#5B6673;--line:#E3E7EC;--bg:#F4F6F8;--red:#B42318;--red-l:#FEF3F2;--green:#067647}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:15px}
   button,input,select,textarea{font-family:inherit;font-size:15px;color:inherit}
@@ -39,13 +39,13 @@
   .feed .it{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #EEF1F4}
   .feed .it small{display:block;color:var(--muted);font-size:13px}
   .pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;display:inline-block}
-  .p-a{background:#EEF4FF;color:#2C3E8C}.p-v1{background:#FFF6ED;color:#9C2A10}.p-v2,.p-v3,.p-v4{background:var(--purple-l);color:#5B21B6}
+  .p-a{background:#EEF4FF;color:#2C3E8C}.p-v1{background:#FFF6ED;color:#9C2A10}.p-v2,.p-v3,.p-v4{background:var(--purple-l);color:#075985}
   .p-new{background:#FEE4E2;color:#A01F14}.p-followup{background:#FEF0C7;color:#93370D}.p-closed,.p-ok{background:#ECFDF3;color:#05603A}
   .tbl{background:#fff;border-radius:16px;overflow-x:auto}
   table{width:100%;border-collapse:collapse;min-width:640px}
   th{font-weight:600;font-size:13px;color:var(--muted);text-align:right;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
   td{font-size:14px;padding:11px 14px;border-bottom:1px solid #EEF1F4;vertical-align:top}
-  tr.sel td{background:#FAF5FF} tr.clk{cursor:pointer} tr.clk:hover td{background:#F9FAFB}
+  tr.sel td{background:#F0F9FF} tr.clk{cursor:pointer} tr.clk:hover td{background:#F9FAFB}
   tr.miss td{background:#FFFBFA}
   .btn{min-height:44px;padding:0 16px;border-radius:12px;border:0;cursor:pointer;font-weight:600}
   .btn.teal{background:var(--teal);color:#fff}.btn.purple{background:var(--purple);color:#fff}
@@ -64,7 +64,7 @@
   .side>.tbl{flex:999 1 560px;min-width:0}
   .side>aside{flex:1 1 300px;background:#fff;border-radius:16px;padding:18px;border:2px solid var(--purple);display:flex;flex-direction:column;gap:12px}
   .muted{color:var(--muted)} .err{background:var(--red-l);color:#A01F14;border-radius:12px;padding:10px 14px}
-  .note{font-size:13px;padding:10px 12px;border-radius:10px;background:#FAF5FF;color:#5B21B6}
+  .note{font-size:13px;padding:10px 12px;border-radius:10px;background:#F0F9FF;color:#075985}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#14202B;color:#fff;padding:12px 18px;border-radius:12px;z-index:60}
   .center{display:flex;align-items:center;justify-content:center;min-height:60vh;color:var(--muted)}
   .login{max-width:400px;margin:10vh auto;background:#fff;border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:14px}
@@ -85,12 +85,12 @@
   table.mx td.ok{background:#F0FDF4}table.mx td.ok i{color:#05603A}
   table.mx td.no{background:#FEF3F2}table.mx td.no i{color:#A01F14}
   table.mx .cur{outline:2px solid var(--teal);outline-offset:-2px}
-  .brief-hero{border-radius:22px;padding:22px 24px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#7C3AED 0%,#4C1D95 55%,#2E1065 100%);display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 30px rgba(76,29,149,.25)}
-  .bh-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:14px;color:#DDD6FE}
+  .brief-hero{border-radius:22px;padding:22px 24px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#0E7490 0%,#0C4A6E 55%,#082F49 100%);display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 30px rgba(12,74,110,.25)}
+  .bh-top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:14px;color:#BAE6FD}
   .now-pill{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 12px;color:#fff}
   .bh-line{margin:0;font-size:23px;line-height:1.75;font-weight:600}
   .bh-line em{font-style:normal;color:#5EEAD4}.bh-line em.w{color:#FCD34D}.bh-line em.r{color:#FCA5A5}
-  .bh-prog{display:flex;align-items:center;gap:12px;font-size:13px;color:#DDD6FE}
+  .bh-prog{display:flex;align-items:center;gap:12px;font-size:13px;color:#BAE6FD}
   .bh-prog .bar{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}.bh-prog .bar i{display:block;height:100%;background:#5EEAD4;border-radius:99px;transition:width .3s}
   .brief{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:14px}
   .bi{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
@@ -100,7 +100,7 @@
   .bi-t{margin:0;font-size:16px;line-height:1.75}.bi.done .bi-t{color:var(--muted);text-decoration:line-through}
   .bi-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
   .pps{display:flex;flex-wrap:wrap;gap:6px}.pp{background:#F4F6F8;border-radius:999px;padding:4px 10px;font-size:13px;color:var(--ink);text-decoration:none}
-  a.pp:hover{background:#EDE9FE}.pp small{color:var(--muted)}
+  a.pp:hover{background:#E0F2FE}.pp small{color:var(--muted)}
   .nowb{display:flex;flex-direction:column;gap:12px}
   .nb-top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px}
   .nb-clock{display:flex;align-items:baseline;gap:12px}.nb-clock b{font-size:34px;font-variant-numeric:tabular-nums;color:var(--teal-d)}.nb-clock span{font-size:18px;font-weight:700}
@@ -124,26 +124,26 @@
       radial-gradient(36vw 36vw at 70% 92%, rgba(99,102,241,.30), transparent 62%),
       radial-gradient(30vw 30vw at 22% 96%, rgba(20,184,166,.26), transparent 62%),
       linear-gradient(160deg,#F0F9FF 0%,#EFF6FF 45%,#F0FDFA 100%)}
-  nav{background:rgba(76,29,149,.72);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border-inline-start:1px solid rgba(255,255,255,.18);position:sticky;top:0;height:100vh;overflow:auto}
-  nav .sch{color:#DDD6FE} nav .who{color:#DDD6FE}
-  nav button{color:#F5F3FF} nav button:hover{background:rgba(255,255,255,.12)}
-  nav button.on{background:rgba(255,255,255,.92);color:#4C1D95}
-  .brief-hero{background:linear-gradient(135deg,rgba(91,33,182,.82),rgba(46,16,101,.86));backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border:1px solid rgba(255,255,255,.22)}
-  .bi,.kpi,.al,.nowb,.card.feed,.altoast{background:rgba(255,255,255,.62);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);border:1px solid rgba(255,255,255,.7);box-shadow:0 8px 24px rgba(31,22,77,.07)}
+  nav{background:linear-gradient(180deg,rgba(15,118,110,.9),rgba(12,74,110,.92));backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border-inline-start:1px solid rgba(255,255,255,.18);position:sticky;top:0;height:100vh;overflow:auto}
+  nav .sch{color:#BAE6FD} nav .who{color:#BAE6FD}
+  nav button{color:#F0F9FF} nav button:hover{background:rgba(255,255,255,.12)}
+  nav button.on{background:rgba(255,255,255,.92);color:#0C4A6E}
+  .brief-hero{background:linear-gradient(135deg,rgba(14,116,144,.82),rgba(8,47,73,.86));backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border:1px solid rgba(255,255,255,.22)}
+  .bi,.kpi,.al,.nowb,.card.feed,.altoast{background:rgba(255,255,255,.62);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);border:1px solid rgba(255,255,255,.7);box-shadow:0 8px 24px rgba(8,47,73,.07)}
   .bi.done{background:rgba(247,248,252,.45);border:1px dashed #CBD0E3;box-shadow:none}
   .kpi.alert{background:rgba(254,243,242,.78);border:1.5px solid #F04438}
   .al.escape{border:1.5px solid #F97066}.al{border:1.5px solid #FEC84B}.al.found,.al.not_found{border:1px dashed #CBD0E3;background:rgba(255,255,255,.4)}
   .nc{background:rgba(255,255,255,.7)}.nc.ok{background:rgba(236,253,243,.85)}.nc.no{background:rgba(254,243,242,.9)}.nc.free,.nc.wait{background:rgba(249,250,251,.6)}
-  .head h1{color:#2E1065}
-  .card,.tbl,.login,.modal .box{box-shadow:0 8px 24px rgba(31,22,77,.06)}
+  .head h1{color:#082F49}
+  .card,.tbl,.login,.modal .box{box-shadow:0 8px 24px rgba(8,47,73,.06)}
   .login{background:rgba(255,255,255,.75);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.8)}
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-    nav{background:#4C1D95} .brief-hero{background:#3B0F7A}
+    nav{background:#0C4A6E} .brief-hero{background:#0C4A6E}
     .bi,.kpi,.al,.nowb,.card.feed,.altoast,.login{background:#fff} .bi.done{background:#F7F8FC}
   }
   @media (prefers-reduced-transparency: reduce){
     nav,.brief-hero,.bi,.kpi,.al,.nowb,.card.feed,.altoast,.login{backdrop-filter:none;-webkit-backdrop-filter:none}
-    nav{background:#4C1D95} .brief-hero{background:#3B0F7A} .bi,.kpi,.al,.nowb,.card.feed,.altoast,.login{background:#fff}
+    nav{background:#0C4A6E} .brief-hero{background:#0C4A6E} .bi,.kpi,.al,.nowb,.card.feed,.altoast,.login{background:#fff}
   }
   @media (max-width:700px){ nav{position:static;height:auto} }
   @media print{nav,.tools,.no-print{display:none!important} main{padding:0}}
@@ -395,7 +395,7 @@ async function vToday(){
   if(d.repeat.length) items.push({k:'rep', tag:'غياب متكرر', c:'#B54708', bg:'#FEF0C7', act:'تم التواصل مع أولياء الأمور',
     text:`<b>${n2(d.repeat.length,'طالب واحد','طالبان','طلاب','طالبًا')}</b> غاب 3 أيام أو أكثر من آخر ${d.days_window} أيام دراسية${d.repeat.some(r=>!r.phone)?' — بعضهم بلا رقم ولي أمر':''}.`,
     extra:`<div class="pps">${d.repeat.slice(0,12).map(r=>`<a href="#" class="pp" data-stu="${r.id}">${esc(r.name)} <small>${esc(r.cls)} · ${r.n} أيام</small></a>`).join('')}</div>`});
-  if(d.v_new) items.push({k:'vio', tag:'المخالفات', c:'#6D28D9', bg:'#EDE9FE', act:'تمت المراجعة', go:['violations','المخالفات'],
+  if(d.v_new) items.push({k:'vio', tag:'المخالفات', c:'#0369A1', bg:'#E0F2FE', act:'تمت المراجعة', go:['violations','المخالفات'],
     text:`<b>${n2(d.v_new,'مخالفة واحدة','مخالفتان','مخالفات','مخالفة')}</b> بانتظار إجرائك${d.v_oldest_days>0?`، أقدمها منذ ${d.v_oldest_days} ${d.v_oldest_days<=10&&d.v_oldest_days>2?'أيام':'يوم'}`:''}${d.v_high_today?`، منها ${d.v_high_today} من الدرجة الثالثة فأعلى اليوم`:''}.`,
     extra:`<div class="pps">${d.v_new_list.map(chip).join('')}</div>`});
   if(d.late) items.push({k:'late', tag:'التأخر الصباحي', c:'#0F766E', bg:'#CCFBF1', act:'تم إشعار أولياء الأمور', go:['lates','التأخر'],
@@ -406,7 +406,7 @@ async function vToday(){
   const good = [];
   if(d.full_classes.length) good.push(`حضور كامل في ${d.full_classes.length===1?'فصل':'فصول'} <b>${esc(d.full_classes.join('، '))}</b>`);
   if(d.returned.length) good.push(`عاد ${n2(d.returned.length,'طالب','طالبان','طلاب','طالبًا')} بعد غياب 3 أيام متتالية`);
-  if(good.length) items.push({k:'star', tag:'خبر جيد', c:'#6D28D9', bg:'#F3E8FF', act:'شكر', text:good.join('، و')+'.',
+  if(good.length) items.push({k:'star', tag:'خبر جيد', c:'#0369A1', bg:'#E0F2FE', act:'شكر', text:good.join('، و')+'.',
     extra: d.returned.length ? `<div class="pps">${d.returned.map(chip).join('')}</div>` : ''});
   const actionable = items.filter(i=>i.k!=='star'), nDone = actionable.filter(i=>done[i.k]).length;
 
@@ -513,7 +513,7 @@ async function vViolations(){
       </tbody></table></div>
       ${sel ? `<aside>
         <div><span class="muted" style="font-size:13px">المخالفة المحددة</span><h2>${esc(sel.student)} · ${esc(sel.cls)}</h2>
-          <div style="color:#5B21B6;font-weight:600;font-size:14px">درجة ${DEG[sel.degree]} · ${esc(sel.title)}</div>
+          <div style="color:#075985;font-weight:600;font-size:14px">درجة ${DEG[sel.degree]} · ${esc(sel.title)}</div>
           <div class="muted" style="font-size:13px">${esc(sel.teacher)} · ${esc(sel.date)} ${esc(sel.at)}${sel.period?' · الحصة '+sel.period:''}</div>
           ${sel.note?`<div style="margin-top:6px;font-size:14px">«${esc(sel.note)}»</div>`:''}</div>
         <button class="btn line sm" data-stu="${sel.student_id}">ملف الطالب</button>
