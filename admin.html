@@ -196,6 +196,75 @@
     .rpt{box-shadow:none;max-width:none;padding:0;border-radius:0}
     .rpt-t tr{break-inside:avoid} .rpt-t thead{display:table-header-group}
   }
+  /* ===== brief: motion + polish ===== */
+  .brief-hero{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(120deg,#0E7490,#0C4A6E,#0F766E,#075985)!important;background-size:300% 300%!important;animation:heroFlow 18s ease-in-out infinite}
+  .brief-hero>*{position:relative;z-index:1}
+  .bh-orb{position:absolute!important;z-index:0!important;border-radius:50%;filter:blur(30px);opacity:.55;pointer-events:none}
+  .bh-orb.o1{width:220px;height:220px;background:#2DD4BF;top:-80px;inset-inline-start:-60px;animation:orb1 14s ease-in-out infinite}
+  .bh-orb.o2{width:180px;height:180px;background:#38BDF8;bottom:-90px;inset-inline-end:10%;animation:orb2 17s ease-in-out infinite}
+  .bh-orb.o3{width:120px;height:120px;background:#A5F3FC;top:30%;inset-inline-end:-40px;opacity:.35;animation:orb1 20s ease-in-out infinite reverse}
+  .bh-line{font-size:24px}
+  .bh-line em{display:inline-block;padding:0 6px;border-radius:8px;background:rgba(255,255,255,.1)}
+  .bh-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .bh-stats>div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;backdrop-filter:blur(6px);transition:transform .25s, background .25s}
+  .bh-stats>div:hover{transform:translateY(-3px);background:rgba(255,255,255,.16)}
+  .bh-stats b{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.bh-stats span{font-size:12.5px;color:#BAE6FD}
+  .bh-prog .bar i{background:linear-gradient(90deg,#2DD4BF,#7DD3FC);box-shadow:0 0 12px rgba(94,234,212,.7);position:relative;overflow:hidden}
+  .bh-prog .bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:shine 2.4s linear infinite}
+  .brief-hero.enter{animation:heroFlow 18s ease-in-out infinite, rise .7s cubic-bezier(.2,.8,.2,1) both}
+  .brief-hero.enter .bh-line{animation:rise .7s .15s cubic-bezier(.2,.8,.2,1) both}
+  .brief-hero.enter .bh-stats>div{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+  .brief-hero.enter .bh-stats>div:nth-child(2){animation-delay:.08s}.brief-hero.enter .bh-stats>div:nth-child(3){animation-delay:.16s}.brief-hero.enter .bh-stats>div:nth-child(4){animation-delay:.24s}
+  .bi{transition:transform .25s, box-shadow .25s}.bi:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(8,47,73,.12)}
+  .bi.enter{animation:rise .6s var(--d,0ms) cubic-bezier(.2,.8,.2,1) both}
+  .bi .bi-ic{transition:transform .3s}.bi:hover .bi-ic{transform:rotate(-8deg) scale(1.08)}
+  /* now board */
+  .nowb{position:relative;border-radius:24px;padding:20px 22px;display:flex;flex-direction:column;gap:16px;background:rgba(255,255,255,.66)!important;overflow:hidden}
+  .nowb::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 120% at 0% 0%,rgba(45,212,191,.18),transparent 60%),radial-gradient(50% 120% at 100% 100%,rgba(14,165,233,.16),transparent 60%);pointer-events:none}
+  .nowb>*{position:relative}
+  .nb-wrap{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center}
+  .nb-ring{position:relative;width:132px;height:132px}
+  .nb-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .rg-bg{fill:none;stroke:#E2EEF3;stroke-width:10}
+  .rg-fg{fill:none;stroke:url(#rg);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset 1s linear;filter:drop-shadow(0 0 6px rgba(45,212,191,.55))}
+  .nowb[data-state=warn] .rg-fg{stroke:#F79009;filter:drop-shadow(0 0 8px rgba(247,144,9,.6))}
+  .nowb[data-state=warn] .nb-ring{animation:pulseRing 1.2s ease-in-out infinite}
+  .rg-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .rg-txt b{font-size:28px;font-variant-numeric:tabular-nums;color:#0C4A6E;letter-spacing:.5px}.rg-txt small{font-size:11px;color:var(--muted)}
+  .nb-mid{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .nb-mid h3{margin:0;font-size:30px;color:#0C4A6E;line-height:1.2}
+  .nb-mid h3.pop{animation:pop .6s cubic-bezier(.2,.8,.2,1)}
+  .nb-sub{font-size:15px;color:#334155;font-variant-numeric:tabular-nums}.nb-next{font-size:13px;color:var(--muted)}
+  .nb-live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#B42318;background:#FEE4E2;border-radius:999px;padding:2px 10px;width:max-content}
+  .nb-live i{width:7px;height:7px;border-radius:50%;background:#F04438;animation:blink 1.2s ease-in-out infinite}
+  .nb-clockbox{text-align:center;background:linear-gradient(160deg,#0F766E,#0C4A6E);color:#fff;border-radius:20px;padding:14px 20px;box-shadow:0 10px 24px rgba(12,74,110,.25)}
+  .nb-clock2{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}.nb-clock2 em{font-style:normal;animation:blink 1s steps(1) infinite}
+  .nb-sec{font-size:12px;color:#BAE6FD;margin-top:4px}.nb-sec span{font-variant-numeric:tabular-nums;font-weight:700;color:#fff}
+  .nb-date{font-size:12px;color:#A5F3FC;margin-top:6px}
+  .daybar{position:relative;display:flex;gap:4px;height:30px;align-items:stretch}
+  .tl-seg{position:relative;background:#E2EEF3;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .tl-seg i{position:absolute;inset-block:0;inset-inline-start:0;width:0;background:linear-gradient(90deg,#14B8A6,#0EA5E9);transition:width 1s linear}
+  .tl-seg span{position:relative;font-size:12px;font-weight:700;color:#0C4A6E}
+  .tl-seg.past i{background:#5EB8AE}.tl-seg.past span{color:#fff}
+  .tl-seg.cur{box-shadow:0 0 0 2px #0EA5E9}.tl-seg.cur i{background:repeating-linear-gradient(45deg,#14B8A6 0 10px,#0EA5E9 10px 20px);background-size:28px 28px;animation:stripes 1s linear infinite}.tl-seg.cur span{color:#fff}
+  .tl-brk{background:repeating-linear-gradient(90deg,#F1F5F9 0 4px,transparent 4px 8px);border-radius:8px;min-width:6px}
+  .tl-now{position:absolute;top:-6px;bottom:-6px;width:3px;border-radius:3px;background:#B42318;transform:translateX(50%);box-shadow:0 0 0 3px rgba(240,68,56,.2);transition:inset-inline-start 1s linear}
+  .tl-now::before{content:"";position:absolute;top:-5px;left:50%;transform:translateX(-50%);width:9px;height:9px;border-radius:50%;background:#F04438}
+  .nc{transition:transform .25s, box-shadow .25s}.nc:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgba(8,47,73,.1)}
+  .nc.enter{animation:rise .5s var(--d,0ms) cubic-bezier(.2,.8,.2,1) both}
+  .nc .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#F04438;margin-inline-end:5px;animation:blink 1.1s ease-in-out infinite}
+  .nc.no{animation:none}.nc.no.enter{animation:rise .5s var(--d,0ms) cubic-bezier(.2,.8,.2,1) both}
+  @keyframes heroFlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+  @keyframes orb1{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,30px)}}
+  @keyframes orb2{0%,100%{transform:translate(0,0)}50%{transform:translate(-50px,-20px)}}
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  @keyframes pop{0%{transform:scale(.92);opacity:.4}60%{transform:scale(1.04)}100%{transform:none;opacity:1}}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  @keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  @keyframes stripes{from{background-position:0 0}to{background-position:28px 0}}
+  @keyframes pulseRing{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+  @media (max-width:900px){ .nb-wrap{grid-template-columns:auto 1fr} .nb-clockbox{grid-column:1/-1} .bh-stats{grid-template-columns:repeat(2,1fr)} }
+  @media (prefers-reduced-motion: reduce){ .brief-hero,.bh-orb,.bi,.nc,.nb-ring,.tl-seg i,.tl-now,.nb-live i,.nc .dot,.nb-clock2 em,.bh-prog .bar i::after{animation:none!important;transition:none!important} }
   @media print{nav,.tools,.no-print{display:none!important} main{padding:0}}
 </style>
 </head>
@@ -386,34 +455,62 @@ function periodState(periods){
   return {kind: prev ? 'break' : 'before', next:nx, left:nx.s-now, frac: prev ? (now-prev.e)/(nx.s-prev.e) : 0};
 }
 function nowBoardHtml(bd){
-  return `<section class="nowb card">
-    <div class="nb-top">
-      <div class="nb-clock"><b id="nbClock">--:--</b><span id="nbLabel"></span></div>
-      <div class="nb-left"><b id="nbLeft"></b><span id="nbSub"></span></div>
+  const C = 2*Math.PI*52;
+  const segs = (() => { const ps = bd.periods.map(p=>({no:p.no, s:toMin(p.starts), e:toMin(p.ends)})); if(!ps.length) return '';
+    const a = ps[0].s, z = ps[ps.length-1].e, W = z-a;
+    let html = '', prevE = a;
+    ps.forEach(p => { if(p.s > prevE) html += `<div class="tl-brk" style="flex:${p.s-prevE}" title="فسحة"></div>`;
+      html += `<div class="tl-seg" data-seg="${p.no}" style="flex:${p.e-p.s}"><i></i><span>${p.no}</span></div>`; prevE = p.e; });
+    return `<div class="daybar" data-a="${a}" data-z="${z}">${html}<b class="tl-now" id="nbMark"></b></div>`; })();
+  return `<section class="nowb">
+    <div class="nb-wrap">
+      <div class="nb-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0EA5E9"/></linearGradient></defs>
+          <circle cx="60" cy="60" r="52" class="rg-bg"/><circle cx="60" cy="60" r="52" class="rg-fg" id="nbRing" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>
+        <div class="rg-txt"><b id="nbCount">--:--</b><small id="nbCountL">متبقٍ</small></div></div>
+      <div class="nb-mid"><span class="nb-live"><i></i>مباشر</span><h3 id="nbLabel">—</h3><div id="nbSub" class="nb-sub"></div><div id="nbNext" class="nb-next"></div></div>
+      <div class="nb-clockbox"><div class="nb-clock2" id="nbClock">--<em>:</em>--</div><div class="nb-sec"><span id="nbSec">00</span> ثانية</div><div class="nb-date">${esc(dayName(today()))} · ${esc(hijri(today()))}</div></div>
     </div>
-    <div class="nb-bar"><i id="nbBar"></i></div>
+    ${segs}
     <div class="now" id="nbGrid"></div>
   </section>`;
 }
+let NB_SHOW = null, NB_GRID_AT = 0;
 function updateNow(bd){
   const el = id => document.getElementById(id); if(!el('nbClock')) { clearInterval(tick); return; }
-  const t = new Date(Date.now()+3*3600e3); el('nbClock').textContent = String(t.getUTCHours()).padStart(2,'0')+':'+String(t.getUTCMinutes()).padStart(2,'0');
+  const t = new Date(Date.now()+3*3600e3), hh = String(t.getUTCHours()).padStart(2,'0'), mm = String(t.getUTCMinutes()).padStart(2,'0'), ss = String(t.getUTCSeconds()).padStart(2,'0');
+  el('nbClock').innerHTML = `${hh}<em>:</em>${mm}`; el('nbSec').textContent = ss;
   const st = periodState(bd.periods), P = bd.periods.reduce((o,p)=>(o[p.no]=p,o),{});
-  let label, left, sub, show = null;
-  if(st.kind==='in'){ show = st.p.no; label = 'الحصة '+(PN[st.p.no]||st.p.no); left = 'متبقٍ '+fmtMin(st.left);
-    sub = `${P[st.p.no].starts} – ${P[st.p.no].ends}` + (st.next ? ` · التالية ${PN[st.next.no]||st.next.no} ${P[st.next.no].starts}` : ' · آخر حصة'); }
-  else if(st.kind==='break'){ show = st.next.no; label = 'الفسحة / بين الحصص'; left = 'تبدأ الحصة '+(PN[st.next.no]||st.next.no)+' بعد '+fmtMin(st.left); sub = 'الساعة '+P[st.next.no].starts; }
-  else if(st.kind==='before'){ show = st.next.no; label = 'قبل بداية الحصص'; left = 'تبدأ الحصة الأولى بعد '+fmtMin(st.left); sub = 'الساعة '+P[st.next.no].starts; }
-  else { label = 'انتهى اليوم الدراسي'; left = ''; sub = ''; }
-  el('nbLabel').textContent = label; el('nbLeft').textContent = left; el('nbSub').textContent = sub;
-  el('nbBar').style.width = (st.kind==='over' ? 100 : Math.round((st.frac||0)*100)) + '%';
-  el('nbBar').className = st.kind==='in' && st.left <= 5 ? 'warn' : '';
+  const C = 2*Math.PI*52, ring = el('nbRing'), box = ring.closest('.nowb');
+  let label, sub = '', next = '', show = null, frac = 0, secsLeft = 0, cls = '';
+  if(st.kind==='in'){ show = st.p.no; label = 'الحصة '+(PN[st.p.no]||st.p.no); frac = st.frac; secsLeft = st.left*60;
+    sub = `${P[st.p.no].starts} – ${P[st.p.no].ends}`; next = st.next ? `التالية: الحصة ${PN[st.next.no]||st.next.no} الساعة ${P[st.next.no].starts}` : 'آخر حصة اليوم';
+    cls = st.left <= 5 ? 'warn' : 'in'; }
+  else if(st.kind==='break'){ show = st.next.no; label = 'الفسحة'; frac = st.frac; secsLeft = st.left*60; sub = 'استراحة بين الحصص'; next = `تبدأ الحصة ${PN[st.next.no]||st.next.no} الساعة ${P[st.next.no].starts}`; cls = 'brk'; }
+  else if(st.kind==='before'){ show = st.next.no; label = 'قبل بداية الحصص'; frac = 0; secsLeft = st.left*60; sub = 'يبدأ اليوم الدراسي قريبًا'; next = `الحصة الأولى الساعة ${P[st.next.no].starts}`; cls = 'brk'; }
+  else { label = 'انتهى اليوم الدراسي'; frac = 1; sub = 'نراكم غدًا'; cls = 'over'; }
+  const s = Math.max(0, Math.floor(secsLeft));
+  el('nbCount').textContent = st.kind==='over' ? '✓' : (s >= 3600 ? `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}` : `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`);
+  el('nbCountL').textContent = st.kind==='in' ? 'متبقٍ من الحصة' : st.kind==='over' ? 'اكتمل' : 'حتى بداية الحصة';
+  ring.style.strokeDashoffset = String(C*(1-Math.min(1,Math.max(0,frac))));
+  box.dataset.state = cls;
+  if(el('nbLabel').textContent !== label){ el('nbLabel').textContent = label; el('nbLabel').classList.remove('pop'); void el('nbLabel').offsetWidth; el('nbLabel').classList.add('pop'); }
+  el('nbSub').textContent = sub; el('nbNext').textContent = next;
+  // day timeline
+  const bar = box.querySelector('.daybar');
+  if(bar){ const a = +bar.dataset.a, z = +bar.dataset.z, now = riyadhMin();
+    const pct = Math.min(100, Math.max(0, (now-a)/(z-a)*100)); el('nbMark').style.insetInlineStart = pct+'%'; el('nbMark').hidden = now < a || now > z;
+    bar.querySelectorAll('[data-seg]').forEach(sg => { const p = bd.periods.find(x=>x.no===+sg.dataset.seg), s0 = toMin(p.starts), e0 = toMin(p.ends);
+      sg.className = 'tl-seg ' + (now >= e0 ? 'past' : now >= s0 ? 'cur' : '');
+      sg.querySelector('i').style.width = (now >= e0 ? 100 : now >= s0 ? (now-s0)/(e0-s0)*100 : 0) + '%'; }); }
+  // class grid (on change or every 15s)
+  if(show === NB_SHOW && Date.now() - NB_GRID_AT < 15000) return;
+  const first = NB_SHOW === null; NB_SHOW = show; NB_GRID_AT = Date.now();
   const g = el('nbGrid');
   if(!show || !bd.has_timetable){ g.innerHTML = bd.has_timetable ? '' : '<div class="muted" style="font-size:13px">استورد الجدول من الإعدادات لعرض معلم كل فصل.</div>'; return; }
-  g.innerHTML = bd.classes.map(c => { const l = (c.lessons||[]).find(x=>x.period===show), r = (c.submissions||[]).find(x=>x.period===show);
+  g.innerHTML = bd.classes.map((c,i) => { const l = (c.lessons||[]).find(x=>x.period===show), r = (c.submissions||[]).find(x=>x.period===show);
     const stt = st.kind!=='in' ? 'wait' : r ? 'ok' : (l ? 'no' : 'free');
-    return `<div class="nc ${stt}"><b>${esc(c.name)}</b>${l ? `<span>${esc(l.teacher||'—')}</span><small>${esc(l.subject||'')}</small>` : '<small>لا توجد حصة</small>'}
-      <em>${stt==='ok' ? (r.absent ? r.absent+' غائب' : 'لا غياب') : stt==='no' ? 'لم يُرصد' : stt==='wait' ? 'قادمة' : ''}</em></div>`; }).join('');
+    return `<div class="nc ${stt} ${first&&ANIM?'enter':''}" style="--d:${i*35}ms"><b>${esc(c.name)}</b>${l ? `<span>${esc(l.teacher||'—')}</span><small>${esc(l.subject||'')}</small>` : '<small>لا توجد حصة</small>'}
+      <em>${stt==='ok' ? (r.absent ? r.absent+' غائب' : 'لا غياب') : stt==='no' ? '<i class="dot"></i>لم يُرصد' : stt==='wait' ? 'قادمة' : ''}</em></div>`; }).join('');
 }
 
 /* ---------- today: morning brief ---------- */
@@ -426,7 +523,15 @@ const svg = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" st
 const doneKey = d => 'ibnawf_brief_'+d;
 function getDone(d){ try{ return JSON.parse(store.get(doneKey(d))||'{}'); }catch(e){ return {}; } }
 const n2 = (n, one, two, few, many) => n===1 ? one : n===2 ? two : (n>=3 && n<=10) ? n+' '+few : n+' '+many;
-async function vToday(){
+function countUp(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('[data-count]').forEach(el => { const to = +el.dataset.count||0, t0 = performance.now(), dur = 900;
+    const step = now => { const k = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-k,3); el.textContent = Math.round(to*e); if(k<1) requestAnimationFrame(step); };
+    el.textContent = '0'; requestAnimationFrame(step); });
+}
+let ANIM = true;
+async function vToday(silent){
+  ANIM = !silent; if(!silent) NB_SHOW = null;
   const [d, bd] = await Promise.all([call('a_brief',{p_date:DATE}), DATE ? null : call('a_board').catch(()=>null)]);
   setBadge(d.v_new);
   const done = getDone(d.date), dp = d.daily_period;
@@ -479,14 +584,21 @@ async function vToday(){
   $('#main').innerHTML = `
     <div class="head"><div><h1>موجز اليوم</h1><small>${esc(fmtDate(d.date))}</small></div>
       <div class="tools">${dateTool()}<button class="btn purple" data-add>+ إضافة سجل</button></div></div>
-    <section class="brief-hero">
+    <section class="brief-hero ${ANIM?'enter':''}">
+      <span class="bh-orb o1"></span><span class="bh-orb o2"></span><span class="bh-orb o3"></span>
       <div class="bh-top"><span>${d.is_today?(new Date(Date.now()+3*3600e3).getUTCHours()<12?'صباح الخير':'مساء الخير'):'ملخص يوم سابق'}${ME?'، '+esc(ME):''}</span>${nowTxt && !(bd && !holiday)?`<span class="now-pill">${esc(nowTxt)}</span>`:''}</div>
       <p class="bh-line">${head}</p>
+      <div class="bh-stats">
+        <div><b data-count="${d.absent}">${d.absent}</b><span>غائب اليوم</span></div>
+        <div><b data-count="${d.late}">${d.late}</b><span>متأخر صباحًا</span></div>
+        <div><b data-count="${d.v_new}">${d.v_new}</b><span>مخالفة تنتظر الإجراء</span></div>
+        <div><b data-count="${recorded}">${recorded}</b><span>فصل رُصد من ${d.classes_total}</span></div>
+      </div>
       ${actionable.length ? `<div class="bh-prog"><div class="bar"><i style="width:${Math.round(nDone/actionable.length*100)}%"></i></div><span>أُنجز ${nDone} من ${actionable.length}</span></div>` : ''}
     </section>
     ${bd && !holiday ? nowBoardHtml(bd) : ''}
-    ${items.length ? `<div class="brief">${items.map(it => { const dn = !!done[it.k];
-      return `<article class="bi ${dn?'done':''}">
+    ${items.length ? `<div class="brief">${items.map((it,ix) => { const dn = !!done[it.k];
+      return `<article class="bi ${dn?'done':''} ${ANIM?'enter':''}" style="--d:${200+ix*70}ms">
         <div class="bi-h"><span class="bi-ic" style="${dn?'':`background:${it.bg};color:${it.c}`}">${svg(it.k)}</span><span class="bi-tag" style="${dn?'':`color:${it.c}`}">${it.tag}</span></div>
         <p class="bi-t">${it.text}</p>${dn?'':(it.extra||'')}
         <div class="bi-a">${it.k==='star'&&!dn ? '' : `<button class="btn sm ${dn?'line':'purple'}" data-done="${it.k}">${dn?'أُنجز ✓ تراجع':it.act}</button>`}
@@ -503,11 +615,12 @@ async function vToday(){
       </section>
     </div>`;
   bindDate(); bindCommon(); bindStudentLinks();
-  if(bd && !holiday){ clearInterval(tick); updateNow(bd); tick = setInterval(() => updateNow(bd), 15000); }
+  if(bd && !holiday){ clearInterval(tick); NB_SHOW = silent ? NB_SHOW : null; NB_GRID_AT = 0; updateNow(bd); tick = setInterval(() => updateNow(bd), 1000); }
+  if(ANIM) countUp();
   document.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
-    const x = getDone(d.date); x[b.dataset.done] = !x[b.dataset.done]; store.set(doneKey(d.date), JSON.stringify(x)); vToday();
+    const x = getDone(d.date); x[b.dataset.done] = !x[b.dataset.done]; store.set(doneKey(d.date), JSON.stringify(x)); vToday(true);
   });
-  if(!DATE) timer = setInterval(() => { if(VIEW==='today' && !document.querySelector('.modal')) vToday().catch(()=>{}); }, 60000);
+  if(!DATE) timer = setInterval(() => { if(VIEW==='today' && !document.querySelector('.modal')) vToday(true).catch(()=>{}); }, 60000);
 }
 function bindCommon(){
   document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>go('add'));
