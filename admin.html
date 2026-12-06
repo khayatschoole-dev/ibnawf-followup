@@ -185,6 +185,9 @@
   .tl li.tl-abs>div{border-color:#F04438}.tl li.tl-pabs>div{border-color:#F79009}.tl li.tl-late>div{border-color:#FDB022}.tl li.tl-perm>div{border-color:#12B76A}
   .tl li.tl-v1>div{border-color:#7DD3FC}.tl li.tl-v2>div{border-color:#0EA5E9}.tl li.tl-v3>div{border-color:#0369A1}.tl li.tl-v4>div,.tl li.tl-v5>div{border-color:#B42318}
   .tl li.tl-case>div{border-color:#6366F1}.tl li.tl-alert>div{border-color:#D92D20}
+  .perm-chips{display:flex;flex-wrap:wrap;gap:4px}.perm-chips span{background:#E0F2FE;color:#075985;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600}.perm-chips em{font-style:normal;color:var(--muted);font-size:12px}
+  .cred-h{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.cred-h span{font-size:12px;color:var(--muted);direction:ltr;text-align:right}
+  @media print{ body.print-creds > *:not(.modal){display:none!important} body.print-creds .modal{position:static;background:none;padding:0} body.print-creds .modal .box{box-shadow:none;max-width:none;width:100%} body.print-creds .no-print,body.print-creds .creds>h2{display:none!important} }
   @media print{
     @page{size:A4;margin:10mm}
     body{background:#fff!important} body::before{display:none!important}
@@ -996,17 +999,17 @@ async function vSettings(){
       <div id="ttp"></div>
     </section>
     <section class="card" style="display:flex;flex-direction:column;gap:12px">
-      <h2>كلمة مرور المعلمين الموحّدة</h2>
-      <div class="muted" style="font-size:14px">يختار المعلم اسمه ويكتب هذه الكلمة مرة واحدة، ويبقى الجهاز مسجّلًا سنة كاملة.</div>
-      <div class="fg"><div><label class="lb" for="tpw">كلمة مرور جديدة</label><input class="f" id="tpw" autocomplete="new-password"></div>
-        <div><label class="lb" for="tlo">الأجهزة المسجّلة</label><select class="f" id="tlo"><option value="0">تبقى مسجّلة</option><option value="1">تسجيل خروج جميع المعلمين</option></select></div></div>
-      <div><button class="btn teal" id="saveTP">حفظ كلمة المرور</button></div>
-    </section>
-    <section class="card" style="display:flex;flex-direction:column;gap:12px">
-      <div class="head"><h2>المعلمون (${teachers.length})</h2><button class="btn purple sm" id="addU">+ إضافة معلم</button></div>
-      <div class="tbl" style="border:1px solid var(--line)"><table><thead><tr><th>الاسم</th><th>حصص بالجدول</th><th>أجهزة مسجّلة</th><th>تسجيل التأخر</th><th>الحالة</th><th></th></tr></thead><tbody>
-        ${teachers.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${u.lessons}</td><td>${u.sessions}</td><td><label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-late="${u.id}" ${u.can_late?'checked':''}> ${u.can_late?'مسموح':'—'}</label></td><td>${u.active?'<span class="pill p-ok">نشط</span>':'<span class="pill p-new">موقوف</span>'}</td>
-          <td style="white-space:nowrap"><button class="btn line sm" data-u="${u.id}">تعديل</button> ${u.sessions?`<button class="btn line sm" data-lo="${u.id}">خروج الأجهزة</button>`:''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">لا يوجد معلمون — استورد الجدول</td></tr>'}</tbody></table></div>
+      <div class="head"><h2>حسابات المعلمين (${teachers.length})</h2>
+        <div class="tools"><button class="btn purple sm" id="addU">+ إضافة معلم</button>
+          ${teachers.some(u=>!u.has_password||!u.username)?`<button class="btn teal sm" id="genMissing">إنشاء حسابات للمعلمين بلا حساب (${teachers.filter(u=>!u.has_password||!u.username).length})</button>`:''}
+          <button class="btn line sm" id="genAll">إعادة تعيين كلمات المرور للجميع</button></div></div>
+      <div class="note">لكل معلم اسم مستخدم وكلمة مرور خاصة وصلاحيات يحددها الوكيل. يكتبها المعلم مرة واحدة ويبقى جهازه مسجّلًا. كلمات المرور محفوظة مشفّرة ولا يمكن عرضها لاحقًا، بل يُعاد تعيينها.</div>
+      <div class="tbl" style="border:1px solid var(--line)"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>كلمة المرور</th><th>الصلاحيات</th><th>حصص</th><th>أجهزة</th><th>الحالة</th><th></th></tr></thead><tbody>
+        ${teachers.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td dir="ltr" style="text-align:right">${u.username?esc(u.username):'<span class="muted">—</span>'}</td>
+          <td>${u.has_password?(u.locked?'<span class="pill p-new">مقفل مؤقتًا</span>':'<span class="pill p-ok">محددة</span>'):'<span class="pill p-followup">غير محددة</span>'}</td>
+          <td><div class="perm-chips">${u.can_absence?'<span>رصد الغياب</span>':''}${u.can_escape?'<span>بلاغ الهروب</span>':''}${u.can_late?'<span>التأخر الصباحي</span>':''}${!u.can_absence&&!u.can_escape&&!u.can_late?'<em>بلا صلاحيات</em>':''}</div></td>
+          <td>${u.lessons}</td><td>${u.sessions}</td><td>${u.active?'<span class="pill p-ok">نشط</span>':'<span class="pill p-new">موقوف</span>'}</td>
+          <td style="white-space:nowrap"><button class="btn line sm" data-tu="${u.id}">تعديل</button> <button class="btn line sm" data-reset="${u.id}">كلمة مرور جديدة</button> ${u.sessions?`<button class="btn line sm" data-lo="${u.id}">خروج الأجهزة</button>`:''}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">لا يوجد معلمون — استورد الجدول</td></tr>'}</tbody></table></div>
     </section>
     <section class="card" style="display:flex;flex-direction:column;gap:12px">
       <div class="head"><h2>حسابات الوكيل والتوجيه الطلابي</h2><div class="tools"><button class="btn purple sm" id="addC">+ إضافة موجه طلابي</button><button class="btn line sm" id="addA">+ إضافة وكيل</button></div></div>
@@ -1038,16 +1041,18 @@ async function vSettings(){
       <div><button class="btn teal" id="saveS">حفظ الإعدادات</button></div>
     </section>`;
   const byId = id => staff.find(u=>u.id===id);
-  $('#addU').onclick = () => userForm(null, 'teacher');
+  $('#addU').onclick = () => teacherForm(null);
+  document.querySelectorAll('[data-tu]').forEach(b=>b.onclick=()=>teacherForm(byId(b.dataset.tu)));
+  document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>teacherForm(byId(b.dataset.reset), true));
+  if($('#genMissing')) $('#genMissing').onclick = () => confirmBox('إنشاء اسم مستخدم وكلمة مرور لكل معلم ليس له حساب؟ ستظهر لك قائمة للطباعة.', async()=>{ showCreds(await call('a_generate_accounts',{p_only_missing:true})); });
+  $('#genAll').onclick = () => confirmBox('سيتم إنشاء كلمة مرور جديدة لكل المعلمين وإخراج جميع أجهزتهم. متابعة؟', async()=>{ showCreds(await call('a_generate_accounts',{p_only_missing:false})); });
   $('#addA').onclick = () => userForm(null, 'admin');
   $('#addC').onclick = () => userForm(null, 'counselor');
   document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>userForm(byId(b.dataset.u)));
   document.querySelectorAll('[data-lo]').forEach(b=>b.onclick=()=>confirmBox(`تسجيل خروج أجهزة «${byId(b.dataset.lo).name}»؟ سيُطلب منه الدخول من جديد.`, async()=>{ await call('a_logout_staff',{p_id:b.dataset.lo}); toast('تم'); vSettings(); }));
-  document.querySelectorAll('[data-late]').forEach(c=>c.onchange=async()=>{ try{ await call('a_staff_late',{p_id:c.dataset.late,p_on:c.checked}); toast(c.checked?'سُمح له بتسجيل التأخر الصباحي':'أُلغيت الصلاحية'); vSettings(); }catch(e){ toast(e.message); c.checked=!c.checked; } });
   document.querySelectorAll('[data-vtt]').forEach(c=>c.onchange=async()=>{ try{ await call('a_vtype_teacher',{p_id:+c.dataset.vtt,p_on:c.checked}); toast(c.checked?'أصبح البند ظاهرًا للمعلمين':'أُخفي البند عن المعلمين'); }catch(e){ toast(e.message); c.checked=!c.checked; } });
   $('#addV').onclick = () => vtForm(null);
   document.querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>vtForm(vts[+b.dataset.vt]));
-  $('#saveTP').onclick = async () => { try{ await call('a_set_teacher_password',{p_password:$('#tpw').value,p_logout_all:$('#tlo').value==='1'}); $('#tpw').value=''; toast('تم حفظ كلمة المرور'); vSettings(); }catch(e){ toast(e.message); } };
   const savePeriods = async periods => { await call('a_settings_save',{p_school_name:$('#sn').value,p_daily_period:+$('#dp').value,p_day_start:$('#ds').value,p_periods:periods}); META = await call('t_bootstrap'); };
   call('a_report',{p_kind:'late',p_from:today(),p_to:today(),p_class_id:null,p_student_id:null}).then(r=>{ const m=r.meta; $('#rpr').value=m.principal||''; $('#rag').value=m.agent||''; $('#rrg').value=m.region||''; $('#rof').value=m.office||''; }).catch(()=>{});
   $('#saveR').onclick = async () => { try{ await call('a_report_settings_save',{p_principal:$('#rpr').value,p_agent:$('#rag').value,p_region:$('#rrg').value,p_office:$('#rof').value}); toast('تم الحفظ'); }catch(e){ toast(e.message); } };
@@ -1090,6 +1095,40 @@ function formModal(title, html, onSave){
   m.onclick = async e => { if(e.target===m || e.target.closest('[data-x]')) return m.remove();
     if(e.target.closest('[data-ok]')){ try{ await onSave(m); m.remove(); vSettings(); toast('تم الحفظ'); }catch(err){ const x = m.querySelector('[data-err]'); x.hidden=false; x.textContent=err.message; } } };
   document.body.appendChild(m); return m;
+}
+const genPw = () => String(Math.floor(100000 + Math.random()*900000));
+function teacherForm(u, resetOnly){
+  const pw = (!u || resetOnly) ? genPw() : '';
+  formModal(u ? (resetOnly ? 'كلمة مرور جديدة: '+u.name : 'تعديل حساب معلم') : 'إضافة معلم', `
+    <div><label class="lb" for="tn">اسم المعلم</label><input class="f" id="tn" value="${esc(u?u.name:'')}"></div>
+    <div class="fg"><div><label class="lb" for="tu">اسم المستخدم <span class="muted" style="font-weight:400">(أحرف إنجليزية أو أرقام)</span></label><input class="f" id="tu" dir="ltr" autocomplete="off" value="${esc(u&&u.username?u.username:'')}" placeholder="مثال: t05"></div>
+      <div><label class="lb" for="tp">${u&&!resetOnly?'كلمة مرور جديدة (اتركها فارغة لعدم التغيير)':'كلمة المرور'}</label><input class="f" id="tp" dir="ltr" autocomplete="new-password" value="${pw}"></div></div>
+    <div><span class="lb">الصلاحيات</span><div class="opts-r">
+      <label class="opt-r"><input type="checkbox" id="pa" ${!u||u.can_absence?'checked':''}> رصد غياب الحصص</label>
+      <label class="opt-r"><input type="checkbox" id="pe" ${!u||u.can_escape?'checked':''}> بلاغ هروب من الحصة</label>
+      <label class="opt-r"><input type="checkbox" id="pl" ${u&&u.can_late?'checked':''}> تسجيل التأخر الصباحي</label></div></div>
+    <div><label class="lb" for="ta">الحالة</label><select class="f" id="ta"><option value="1">نشط</option><option value="0" ${u&&!u.active?'selected':''}>موقوف</option></select></div>
+    <div class="note">${u?'تغيير كلمة المرور أو إيقاف الحساب يُخرج أجهزة المعلم ويطلب منه الدخول من جديد.':'سلّم المعلم اسم المستخدم وكلمة المرور، فلن تظهر كلمة المرور بعد الحفظ.'}</div>`,
+    async m => { const p = m.querySelector('#tp').value.trim(), un = m.querySelector('#tu').value.trim(), nm = m.querySelector('#tn').value.trim();
+      await call('a_teacher_save',{p_id:u?u.id:null,p_name:nm,p_username:un,p_password:p||null,
+        p_can_absence:m.querySelector('#pa').checked,p_can_escape:m.querySelector('#pe').checked,p_can_late:m.querySelector('#pl').checked,p_active:m.querySelector('#ta').value==='1'});
+      if(p) setTimeout(()=>showCreds([{name:nm,username:un.toLowerCase(),password:p}]), 50); });
+}
+function showCreds(list){
+  if(!list || !list.length) return toast('لا يوجد معلمون بلا حساب');
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box creds" style="max-width:720px"><h2>بيانات دخول المعلمين</h2>
+    <div class="note warn no-print">كلمات المرور تظهر الآن فقط. اطبع القائمة أو انسخها قبل الإغلاق.</div>
+    <div class="cred-print"><div class="cred-h"><b>نظام المتابعة — بيانات دخول المعلمين</b><span>khayatschoole-dev.github.io/ibnawf-followup/teacher.html</span></div>
+    <table class="rpt-t"><thead><tr><th>م</th><th>اسم المعلم</th><th>اسم المستخدم</th><th>كلمة المرور</th></tr></thead><tbody>
+      ${list.map((c,i)=>`<tr><td>${i+1}</td><td style="text-align:right">${esc(c.name)}</td><td dir="ltr">${esc(c.username)}</td><td dir="ltr"><b>${esc(c.password)}</b></td></tr>`).join('')}</tbody></table></div>
+    <div class="tools no-print"><button class="btn teal" data-pr>طباعة</button><button class="btn line" data-cp>نسخ</button><button class="btn line" data-x>إغلاق</button></div></div>`;
+  m.onclick = e => {
+    if(e.target.closest('[data-x]')){ m.remove(); if(VIEW==='settings') vSettings(); }
+    else if(e.target.closest('[data-pr]')){ document.body.classList.add('print-creds'); window.print(); setTimeout(()=>document.body.classList.remove('print-creds'), 500); }
+    else if(e.target.closest('[data-cp]')){ navigator.clipboard?.writeText(list.map(c=>`${c.name}\tاسم المستخدم: ${c.username}\tكلمة المرور: ${c.password}`).join('\n')).then(()=>toast('نُسخت القائمة')).catch(()=>{}); }
+  };
+  document.body.appendChild(m);
 }
 function userForm(u, role){
   role = u ? u.role : role;

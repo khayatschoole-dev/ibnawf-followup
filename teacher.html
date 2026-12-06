@@ -97,32 +97,27 @@ function toast(m){ const d=document.createElement('div'); d.className='toast'; d
 function logout(silent){ if(TOKEN && !silent) rpc('logout',{p_token:TOKEN}).catch(()=>{}); TOKEN=null; store.del('ibnawf_t_token'); renderLogin(); }
 const backBtn = `<button class="back" aria-label="رجوع" data-go="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
 
-/* ---------- login: pick name once + unified password ---------- */
-async function renderLogin(err){
-  $app.innerHTML = `<div class="center">جارٍ التحميل…</div>`;
-  let list = [];
-  try{ list = await rpc('t_teacher_list',{}); }catch(e){ err = err || e.message; }
-  const saved = store.get('ibnawf_t_staff');
+/* ---------- login: own username + password (once per device) ---------- */
+function renderLogin(err){
   $app.innerHTML = `
     <div class="hero"><div><small>عبدالرحمن بن عوف الابتدائية</small><h1>رصد المعلم</h1><small>رصد الغياب والبلاغات</small></div></div>
     <div class="body">
       ${err ? `<div class="err">${esc(err)}</div>` : ''}
       <div class="card" style="display:flex;flex-direction:column;gap:14px">
-        <div><label class="lb" for="who">اسم المعلم</label>
-          <select class="f" id="who"><option value="">اختر اسمك</option>${list.map(t=>`<option value="${t.id}" ${t.id===saved?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
-        <div><label class="lb" for="pw">كلمة المرور</label><input class="f" id="pw" type="password" autocomplete="current-password" placeholder="كلمة المرور الموحدة للمعلمين"></div>
+        <div><label class="lb" for="un">اسم المستخدم</label><input class="f" id="un" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(store.get('ibnawf_t_user')||'')}"></div>
+        <div><label class="lb" for="pw">كلمة المرور</label><input class="f" id="pw" type="password" dir="ltr" autocomplete="current-password"></div>
         <button class="btn teal" id="go">دخول</button>
       </div>
-      <p class="muted" style="font-size:13px;text-align:center">يُطلب منك ذلك مرة واحدة فقط على هذا الجهاز</p>
+      <p class="muted" style="font-size:13px;text-align:center">يُطلب منك ذلك مرة واحدة فقط على هذا الجهاز. اسم المستخدم وكلمة المرور من وكيل شؤون الطلاب.</p>
     </div>`;
   const go = async () => {
-    const who = document.getElementById('who').value, pw = document.getElementById('pw').value.trim();
-    if(!who) return toast('اختر اسمك'); if(!pw) return toast('اكتب كلمة المرور');
+    const un = document.getElementById('un').value.trim(), pw = document.getElementById('pw').value.trim();
+    if(!un) return toast('اكتب اسم المستخدم'); if(!pw) return toast('اكتب كلمة المرور');
     const b = document.getElementById('go'); b.disabled = true; b.textContent = 'جارٍ الدخول…';
     try{
-      const r = await rpc('login_teacher',{p_staff_id:who,p_password:pw,p_device:navigator.userAgent});
+      const r = await rpc('login_teacher',{p_username:un,p_password:pw,p_device:navigator.userAgent});
       if(!r.ok) return renderLogin(r.error);
-      TOKEN = r.token; store.set('ibnawf_t_token', TOKEN); store.set('ibnawf_t_staff', who);
+      TOKEN = r.token; store.set('ibnawf_t_token', TOKEN); store.set('ibnawf_t_user', un);
       boot();
     }catch(e){ renderLogin(e.message); }
   };
@@ -141,7 +136,7 @@ function dateLabel(d){ try{ return new Date(d+'T12:00:00').toLocaleDateString('a
 
 function curLesson(){ return (B.my_lessons||[]).find(l=>l.period===B.current_period); }
 function myLessonsHtml(){
-  const L = B.my_lessons || []; if(!L.length) return '';
+  const L = B.my_lessons || []; if(!L.length || !B.me.can_absence) return '';
   return `<h2 style="margin:6px 0 0;font-size:15px">حصصي اليوم</h2><div class="list">${L.map(l=>`
     <button class="item" style="cursor:pointer;text-align:right;font:inherit;width:100%;${l.period===B.current_period?'border-color:var(--teal);border-width:2px':''}" data-lesson="${l.period}">
       <div><b style="font-size:14px">الحصة ${periodLabel(l.period)} · ${esc(l.cls)}</b><small>${esc(l.subject||'')}</small></div>
@@ -162,15 +157,15 @@ async function renderHome(){
         </div>
         <div class="note p">${B.daily_period2 && B.daily_period2!==B.daily_period ? `الغائب في الحصتين ${periodLabel(B.daily_period)} و${periodLabel(B.daily_period2)} يُحسب غائبًا طوال اليوم` : `الغائب في الحصة ${periodLabel(B.daily_period)} يُسجَّل غائبًا طوال اليوم`}</div>
       </div>
-      <button class="big primary" data-go="absence">
+      ${B.me.can_absence ? `<button class="big primary" data-go="absence">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16M9 15l2 2 4-4"/></svg>
         <div><b>رصد غياب الحصة</b><span>${curLesson() ? 'فصل '+esc(curLesson().cls)+' — '+esc(curLesson().subject||'') : 'اختر الغائبين أو «لا يوجد غياب»'}</span></div>
-      </button>
+      </button>` : ''}
       ${B.me.can_late ? `<button class="big outline" data-go="late">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
         <div><b>تسجيل التأخر الصباحي</b><span>اختر الفصل ثم الطلاب المتأخرين</span></div>
       </button>` : ''}
-      ${(B.vtypes||[]).length ? `<button class="big outline red" data-go="escape">
+      ${(B.vtypes||[]).length && B.me.can_escape ? `<button class="big outline red" data-go="escape">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h3a2 2 0 0 1 2 2v14M2 20h3M13 20h9M10 12v.01M13 4.6v16.8l-9-2V6.6z"/></svg>
         <div><b>بلاغ هروب من الحصة</b><span>خرج من الفصل ولم يعد — يظهر في لوحة الوكيل فورًا</span></div>
       </button>` : ''}
