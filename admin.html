@@ -344,7 +344,7 @@ function setBadge(n){ const b = $('#b-violations'); if(b) b.innerHTML = n ? `<sp
 
 /* ---------- live board ---------- */
 async function vBoard(){
-  const d = await call('a_board');
+  const d = await call('a_board2');
   const cur = d.current_period, P = d.periods.map(p=>p.no);
   const per = n => d.periods.find(p=>p.no===n) || {};
   const recAt = (c, n) => (c.submissions||[]).find(s=>s.period===n);
@@ -533,7 +533,7 @@ function countUp(){
 let ANIM = true;
 async function vToday(silent){
   ANIM = !silent; if(!silent) NB_SHOW = null;
-  const [d, bd] = await Promise.all([call('a_brief',{p_date:DATE}), DATE ? null : call('a_board').catch(()=>null)]);
+  const [d, bd] = await Promise.all([call('a_brief2',{p_date:DATE}), DATE ? null : call('a_board2').catch(()=>null)]);
   setBadge(d.v_new);
   const done = getDone(d.date), dp = d.daily_period;
   const holiday = [5,6].includes(new Date(d.date+'T12:00:00').getDay());
