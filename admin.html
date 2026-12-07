@@ -187,6 +187,11 @@
   .tl li.tl-case>div{border-color:#6366F1}.tl li.tl-alert>div{border-color:#D92D20}
   .perm-chips{display:flex;flex-wrap:wrap;gap:4px}.perm-chips span{background:#E0F2FE;color:#075985;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600}.perm-chips em{font-style:normal;color:var(--muted);font-size:12px}
   .cred-h{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.cred-h span{font-size:12px;color:var(--muted);direction:ltr;text-align:right}
+  nav .live-sw{margin-top:auto;width:100%;display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;border-radius:12px;padding:8px 10px;font:inherit;font-size:12.5px;cursor:pointer;text-align:right}
+  nav .live-sw + .who{margin-top:10px}
+  nav .live-sw:hover{background:rgba(255,255,255,.18)}
+  .live-sw i{width:8px;height:8px;border-radius:50%;flex:none}.live-sw.on i{background:#4ADE80;box-shadow:0 0 0 3px rgba(74,222,128,.25)}.live-sw.off i{background:#FCA5A5}
+  nav .live-sw.off{background:rgba(0,0,0,.15)}
   @media print{ body.print-creds > *:not(.modal){display:none!important} body.print-creds .modal{position:static;background:none;padding:0} body.print-creds .modal .box{box-shadow:none;max-width:none;width:100%} body.print-creds .no-print,body.print-creds .creds>h2{display:none!important} }
   @media print{
     @page{size:A4;margin:10mm}
@@ -322,12 +327,17 @@ async function start(){
   if(!NAV.some(n=>n[0]===VIEW)) VIEW = NAV[0][0];
   $app.innerHTML = `<div class="shell"><nav><div class="sch">${esc(META.school)}</div><div class="ttl">نظام المتابعة</div>${ROLE!=='admin'?'<div class="sch" style="margin-top:-10px;padding-bottom:10px">حساب التوجيه الطلابي</div>':''}
     ${NAV.map(([k,l])=>`<button data-nav="${k}">${l}<span id="b-${k}"></span></button>`).join('')}
+    <button id="liveSw" class="live-sw"></button>
     <div class="who">${esc(ME)} · <button style="display:inline;padding:0;color:#fff;text-decoration:underline" id="out">خروج</button></div></nav>
     <main id="main"></main></div>`;
   document.querySelector('nav').onclick = e => { const b = e.target.closest('[data-nav]'); if(b) go(b.dataset.nav); };
   document.getElementById('out').onclick = () => logout();
   go(VIEW);
   startAlertPoll();
+  liveBadge(); document.getElementById('liveSw').onclick = () => {
+    if(inSchoolHours() && !LIVE.manual) return toast('يعمل تلقائيًا في وقت الدوام حتى '+LIVE.to);
+    LIVE.manual = !LIVE.manual; if(LIVE.manual) pollAlerts(); liveBadge();
+    toast(LIVE.manual ? 'شُغّل التحديث التلقائي' : 'أُوقف التحديث التلقائي'); };
 }
 function go(v, opts){
   VIEW = v; document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on', b.dataset.nav===v));
@@ -378,9 +388,19 @@ async function vBoard(){
     </tbody></table></section>`;
   $('#rf').onclick = () => go('board');
   document.querySelectorAll('[data-nav-go]').forEach(b=>b.onclick=e=>{ e.preventDefault(); go(b.dataset.navGo); });
-  clearInterval(timer); timer = setInterval(() => { if(VIEW==='board' && !document.querySelector('.modal') && !document.hidden) vBoard().catch(()=>{}); }, 60000);
+  clearInterval(timer); timer = setInterval(() => { if(VIEW==='board' && !document.querySelector('.modal') && !document.hidden && autoOn()) vBoard().catch(()=>{}); }, 60000);
 }
 
+/* ---------- automatic updates only during school hours ---------- */
+const LIVE = { from:'06:30', to:'14:00', manual:false };
+function inSchoolHours(){ const t = new Date(Date.now()+3*3600e3), d = t.getUTCDay(), m = t.getUTCHours()*60+t.getUTCMinutes();
+  return d>=0 && d<=4 && m >= toMin(LIVE.from) && m < toMin(LIVE.to); }
+const autoOn = () => LIVE.manual || inSchoolHours();
+function liveBadge(){ const b = document.getElementById('liveSw'); if(!b) return;
+  const on = autoOn(); b.className = 'live-sw '+(on?'on':'off');
+  b.innerHTML = on ? `<i></i>التحديث التلقائي يعمل${LIVE.manual&&!inSchoolHours()?' (يدويًا)':''}` : `<i></i>التحديث التلقائي متوقف — تشغيل`;
+  b.title = on ? (LIVE.manual&&!inSchoolHours()?'اضغط لإيقافه':'يعمل تلقائيًا من '+LIVE.from+' إلى '+LIVE.to+' أيام الدراسة') : 'يتوقف تلقائيًا بعد '+LIVE.to+' وفي الإجازات. اضغط لتشغيله الآن'; }
+setInterval(liveBadge, 30000);
 /* ---------- alerts: escape reports + "absent after being present" ---------- */
 const POLL = { last:null, open:0, t:null, started:false };
 let AL_SCOPE = 'open';
@@ -388,7 +408,7 @@ function beep(){ try{ const a = new (window.AudioContext||window.webkitAudioCont
 const alKind = a => a.kind==='escape' ? 'هروب من الحصة' : 'غاب بعد حضوره';
 function setAlertBadge(n){ POLL.open = n; const b = $('#b-alerts'); if(b) b.innerHTML = n ? `<span class="badge">${n}</span>` : ''; }
 async function pollAlerts(){
-  if(!TOKEN || POLL.busy) return; POLL.busy = true;
+  if(!TOKEN || POLL.busy || !autoOn()) return; POLL.busy = true;
   try{
     const r = await call('a_alerts_poll',{p_after: POLL.last ?? 2147483647});
     setAlertBadge(r.open);
@@ -438,7 +458,7 @@ async function vAlerts(){
     try{ await call('a_alert_update',{p_id:+b.dataset.id,p_status:b.dataset.st,p_note:note}); toast('تم'); vAlerts(); }catch(e){ toast(e.message); }
   });
   if(ROLE==='admin') bindStudentLinks(); else document.querySelectorAll('[data-stu]').forEach(a=>a.onclick=e=>e.preventDefault());
-  clearInterval(timer); if(!DATE) timer = setInterval(() => { if(VIEW==='alerts' && !document.querySelector('.modal') && !document.hidden) vAlerts().catch(()=>{}); }, 60000);
+  clearInterval(timer); if(!DATE) timer = setInterval(() => { if(VIEW==='alerts' && !document.querySelector('.modal') && !document.hidden && autoOn()) vAlerts().catch(()=>{}); }, 60000);
 }
 
 /* ---------- live "now" strip inside the brief ---------- */
@@ -621,7 +641,7 @@ async function vToday(silent){
   document.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
     const x = getDone(d.date); x[b.dataset.done] = !x[b.dataset.done]; store.set(doneKey(d.date), JSON.stringify(x)); vToday(true);
   });
-  clearInterval(timer); if(!DATE) timer = setInterval(() => { if(VIEW==='today' && !document.querySelector('.modal') && !document.hidden) vToday(true).catch(()=>{}); }, 60000);
+  clearInterval(timer); if(!DATE) timer = setInterval(() => { if(VIEW==='today' && !document.querySelector('.modal') && !document.hidden && autoOn()) vToday(true).catch(()=>{}); }, 60000);
 }
 function bindCommon(){
   document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>go('add'));
