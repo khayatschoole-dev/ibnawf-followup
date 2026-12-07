@@ -378,7 +378,7 @@ async function vBoard(){
     </tbody></table></section>`;
   $('#rf').onclick = () => go('board');
   document.querySelectorAll('[data-nav-go]').forEach(b=>b.onclick=e=>{ e.preventDefault(); go(b.dataset.navGo); });
-  timer = setInterval(() => { if(VIEW==='board' && !document.querySelector('.modal')) vBoard().catch(()=>{}); }, 60000);
+  clearInterval(timer); timer = setInterval(() => { if(VIEW==='board' && !document.querySelector('.modal') && !document.hidden) vBoard().catch(()=>{}); }, 60000);
 }
 
 /* ---------- alerts: escape reports + "absent after being present" ---------- */
@@ -388,7 +388,7 @@ function beep(){ try{ const a = new (window.AudioContext||window.webkitAudioCont
 const alKind = a => a.kind==='escape' ? 'هروب من الحصة' : 'غاب بعد حضوره';
 function setAlertBadge(n){ POLL.open = n; const b = $('#b-alerts'); if(b) b.innerHTML = n ? `<span class="badge">${n}</span>` : ''; }
 async function pollAlerts(){
-  if(!TOKEN) return;
+  if(!TOKEN || POLL.busy) return; POLL.busy = true;
   try{
     const r = await call('a_alerts_poll',{p_after: POLL.last ?? 2147483647});
     setAlertBadge(r.open);
@@ -400,6 +400,7 @@ async function pollAlerts(){
     }
     POLL.last = r.max_id;
   }catch(e){}
+  finally{ POLL.busy = false; }
 }
 function startAlertPoll(){ if(POLL.started) return; POLL.started = true; POLL.last = null; pollAlerts(); POLL.t = setInterval(pollAlerts, 20000); }
 function showAlertToast(a){
@@ -437,7 +438,7 @@ async function vAlerts(){
     try{ await call('a_alert_update',{p_id:+b.dataset.id,p_status:b.dataset.st,p_note:note}); toast('تم'); vAlerts(); }catch(e){ toast(e.message); }
   });
   if(ROLE==='admin') bindStudentLinks(); else document.querySelectorAll('[data-stu]').forEach(a=>a.onclick=e=>e.preventDefault());
-  if(!DATE) timer = setInterval(() => { if(VIEW==='alerts' && !document.querySelector('.modal')) vAlerts().catch(()=>{}); }, 60000);
+  clearInterval(timer); if(!DATE) timer = setInterval(() => { if(VIEW==='alerts' && !document.querySelector('.modal') && !document.hidden) vAlerts().catch(()=>{}); }, 60000);
 }
 
 /* ---------- live "now" strip inside the brief ---------- */
@@ -620,7 +621,7 @@ async function vToday(silent){
   document.querySelectorAll('[data-done]').forEach(b => b.onclick = () => {
     const x = getDone(d.date); x[b.dataset.done] = !x[b.dataset.done]; store.set(doneKey(d.date), JSON.stringify(x)); vToday(true);
   });
-  if(!DATE) timer = setInterval(() => { if(VIEW==='today' && !document.querySelector('.modal')) vToday(true).catch(()=>{}); }, 60000);
+  clearInterval(timer); if(!DATE) timer = setInterval(() => { if(VIEW==='today' && !document.querySelector('.modal') && !document.hidden) vToday(true).catch(()=>{}); }, 60000);
 }
 function bindCommon(){
   document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>go('add'));
