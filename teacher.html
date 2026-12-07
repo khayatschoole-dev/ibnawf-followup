@@ -89,10 +89,20 @@ async function rpc(fn, args){
   if (!r.ok){
     const msg = (data && (data.message || data.hint)) || 'تعذّر الاتصال';
     if (msg === 'AUTH'){ logout(true); throw new Error('انتهت الجلسة، سجّل الدخول من جديد'); }
+    if (msg === 'RATE') throw new Error('طلبات كثيرة في وقت قصير، انتظر دقيقة ثم حاول');
     throw new Error(msg);
   }
   return data;
 }
+
+/* ---------- reload automatically when a new version is published ---------- */
+const APP_VERSION = '202612072307';
+async function checkVersion(force){
+  try{ const r = await fetch('version.json?ts='+Date.now(), {cache:'no-store'}); if(!r.ok) return;
+    const j = await r.json(); if(j.v && j.v !== APP_VERSION && SAFE_TO_RELOAD()) location.reload(); }catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden) checkVersion(); });
+function SAFE_TO_RELOAD(){ return !document.querySelector('.sheet,.modal') && !(typeof AS!=='undefined' && AS.sel && AS.sel.size) && !(typeof LS!=='undefined' && LS.sel && LS.sel.size) && !(typeof ES!=='undefined' && ES.student); }
 function toast(m){ const d=document.createElement('div'); d.className='toast'; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
 function logout(silent){ if(TOKEN && !silent) rpc('logout',{p_token:TOKEN}).catch(()=>{}); TOKEN=null; store.del('ibnawf_t_token'); renderLogin(); }
 const backBtn = `<button class="back" aria-label="رجوع" data-go="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;

@@ -291,6 +291,7 @@ async function rpc(fn, args){
   const t = await r.text(); let d = null; try{ d = t ? JSON.parse(t) : null; }catch(e){}
   if(!r.ok){ const m = (d && d.message) || 'تعذّر الاتصال';
     if(m==='AUTH'||m==='FORBIDDEN'){ logout(true, m==='FORBIDDEN'?'هذا الحساب ليس حساب وكيل':'انتهت الجلسة'); throw new Error('—'); }
+    if(m==='RATE') throw new Error('طلبات كثيرة في وقت قصير، انتظر دقيقة ثم حاول');
     throw new Error(m); }
   return d;
 }
@@ -391,6 +392,16 @@ async function vBoard(){
   clearInterval(timer); timer = setInterval(() => { if(VIEW==='board' && !document.querySelector('.modal') && !document.hidden && autoOn()) vBoard().catch(()=>{}); }, 60000);
 }
 
+
+/* ---------- reload automatically when a new version is published ---------- */
+const APP_VERSION = '202612072307';
+async function checkVersion(force){
+  try{ const r = await fetch('version.json?ts='+Date.now(), {cache:'no-store'}); if(!r.ok) return;
+    const j = await r.json(); if(j.v && j.v !== APP_VERSION && SAFE_TO_RELOAD()) location.reload(); }catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden) checkVersion(); });
+function SAFE_TO_RELOAD(){ return !document.querySelector('.modal') && !document.querySelector('input:focus,textarea:focus,select:focus'); }
+setInterval(() => { if(autoOn() && !document.hidden) checkVersion(); }, 10*60*1000);
 /* ---------- automatic updates only during school hours ---------- */
 const LIVE = { from:'06:30', to:'14:00', manual:false };
 function inSchoolHours(){ const t = new Date(Date.now()+3*3600e3), d = t.getUTCDay(), m = t.getUTCHours()*60+t.getUTCMinutes();
@@ -1165,6 +1176,11 @@ async function vSettings(){
       <div><button class="btn teal" id="saveR">حفظ بيانات التقارير</button></div>
     </section>
     <section class="card" style="display:flex;flex-direction:column;gap:12px">
+      <h2>النسخة الاحتياطية</h2>
+      <div class="note">ينزّل ملف Excel فيه كل بيانات النظام: الطلاب، والمعلمون، والجدول، والغياب، والتأخر، والمخالفات، والاستئذانات، والحالات، والتنبيهات. لا يتضمن كلمات المرور. يُنصح بتنزيله أسبوعيًا وحفظه في مكان آمن.</div>
+      <div><button class="btn teal" id="bkp">تنزيل نسخة احتياطية (Excel)</button></div>
+    </section>
+    <section class="card" style="display:flex;flex-direction:column;gap:12px">
       <h2>المدرسة والحصص</h2>
       <div class="fg"><div><label class="lb" for="sn">اسم المدرسة</label><input class="f" id="sn" value="${esc(st.school_name)}"></div>
         <div><label class="lb" for="dp">حصة الغياب اليومي</label><input class="f" id="dp" type="number" min="1" max="12" value="${st.daily_period}"></div>
@@ -1190,6 +1206,12 @@ async function vSettings(){
   const savePeriods = async periods => { await call('a_settings_save',{p_school_name:$('#sn').value,p_daily_period:+$('#dp').value,p_day_start:$('#ds').value,p_periods:periods}); META = await call('t_bootstrap'); };
   call('a_report',{p_kind:'late',p_from:today(),p_to:today(),p_class_id:null,p_student_id:null}).then(r=>{ const m=r.meta; $('#rpr').value=m.principal||''; $('#rag').value=m.agent||''; $('#rrg').value=m.region||''; $('#rof').value=m.office||''; }).catch(()=>{});
   $('#saveR').onclick = async () => { try{ await call('a_report_settings_save',{p_principal:$('#rpr').value,p_agent:$('#rag').value,p_region:$('#rrg').value,p_office:$('#rof').value}); toast('تم الحفظ'); }catch(e){ toast(e.message); } };
+  $('#bkp').onclick = async () => { const b = $('#bkp'); b.disabled = true; b.textContent = 'جارٍ التجهيز…';
+    try{ const d = await call('a_backup'); await loadXLSX(); const wb = XLSX.utils.book_new();
+      const NAMES = {settings:'الإعدادات',classes:'الفصول',students:'الطلاب',staff:'المستخدمون',periods:'الحصص',timetable:'الجدول',period_absences:'غياب الحصص',submissions:'رصد الحصص',admin_absences:'غياب يدوي',absence_status:'حالات الغياب',late_arrivals:'التأخر',violations:'المخالفات',violation_types:'بنود المخالفات',cases:'الحالات',permissions:'الاستئذانات',alerts:'التنبيهات'};
+      for(const [k,n] of Object.entries(NAMES)){ let rows = d[k]; if(rows && !Array.isArray(rows)) rows = [rows]; const ws = XLSX.utils.json_to_sheet(rows && rows.length ? rows : [{'':'لا توجد بيانات'}]); ws['!views'] = [{RTL:true}]; XLSX.utils.book_append_sheet(wb, ws, n); }
+      XLSX.writeFile(wb, `نسخة-احتياطية-نظام-المتابعة-${d.created_at.replace(/[: ]/g,'-')}.xlsx`); toast('تم تنزيل النسخة الاحتياطية');
+    }catch(e){ toast(e.message); } b.disabled = false; b.textContent = 'تنزيل نسخة احتياطية (Excel)'; };
   $('#saveS').onclick = async () => {
     const periods = st.periods.map(p=>({no:p.no, starts:document.querySelector(`[data-ps="${p.no}"]`).value, ends:document.querySelector(`[data-pe="${p.no}"]`).value}));
     try{ await savePeriods(periods); await call('a_daily_rule_save',{p_period2:$('#dp2').value?+$('#dp2').value:null}); META = await call('t_bootstrap'); toast('تم الحفظ'); }catch(e){ toast(e.message); }
